@@ -101,7 +101,6 @@ bottom) is that opaque color.
 | `MaxColors` | GIF `palettegen` `max_colors`, 1–256, raised to 4 when lower. **GIF only.** |
 | `Loop` / `LoopCount` | The GIF `-loop` argument. No effect on MP4 or WebM. |
 | `EndBuffer` | No FFmpeg argument: it lengthens the `duration` of the final frame in `frames.txt`. |
-| `LoopOffset` | Deprecated; has no effect. |
 | `Theme` | Supplies `<bg>` for the MP4/WebM `pad` color (and the colors drawn into every frame). |
 | `TransparentBackground` | Changes the PNG frames FFmpeg receives, not the arguments, and only for WebM. See [Transparency](#transparency). |
 | `Padding`, `FontSize`, `FontFamily`, `Cols`, `Rows` | Change the size and content of the PNG frames; no FFmpeg argument. |

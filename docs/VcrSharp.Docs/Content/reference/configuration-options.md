@@ -1,6 +1,6 @@
 ---
 title: "Configuration Options Reference"
-description: "Complete catalog of every VCR# Set setting: name, type, default, and what it currently affects."
+description: "Complete catalog of every VCR# Set setting: name, type, default, and what it affects."
 uid: "docs.reference.configuration-options"
 order: 4200
 ---
@@ -11,9 +11,6 @@ command in a tape file (see <xref:docs.reference.tape-syntax>), with a preset ke
 <xref:docs.reference.cli-commands>).
 
 Setting names are **case-insensitive**.
-
-Six settings still parse but do nothing and print a deprecation warning. They are listed under
-[Deprecated settings](#deprecated-settings).
 
 ## Setting in a tape file
 
@@ -173,47 +170,6 @@ A duration value is a number with `ms`, `s`, or `m`. A number without a unit is 
 for `TypingSpeed`, where it is **milliseconds**. All accepted forms are in
 <xref:docs.reference.duration-parsing>.
 
-## Deprecated settings
-
-These still parse but print a warning when the tape is validated or recorded.
-
-**Superseded.** These still take effect; prefer the replacement:
-
-| Deprecated | Replacement |
-| --- | --- |
-| `Set StaticOutput true` / `false` | `Set Mode static` / `Set Mode animated` |
-| `Set FitToContent true` / `false` | `Set Size fit` / `Set Size grid` |
-
-`vcr migrate` rewrites these two into `mode`/`size` preset keys.
-
-**No effect.** The value is type-checked and then ignored:
-
-| Setting | Type | Status | Warning text |
-| --- | --- | --- | --- |
-| `StartupDelay` | duration | Deprecated; has no effect. | `it has no effect; the shell starts immediately` |
-| `StartWaitTimeout` | duration | Deprecated; has no effect. | `it has no effect; recording starts when the shell is ready` |
-| `StartBuffer` | duration | Deprecated; has no effect. | `it has no effect; leading blank frames are trimmed automatically` |
-| `LoopOffset` | float | Deprecated; has no effect. | `it has no effect; use 'Set EndBuffer' to hold the final frame before the loop restarts` |
-| `LetterSpacing` | float | Deprecated; has no effect. | `it has no effect; the cell width is fixed by FontSize` |
-| `LineHeight` | float | Deprecated; has no effect. | `it has no effect; the cell height is fixed by FontSize` |
-
-The full warning reads, for example:
-
-```text
-⚠ line 1: 'Set StartupDelay' is deprecated — it has no effect; the shell starts immediately.
-```
-
-## Removed settings
-
-These names are parse errors (`Unknown setting name`):
-
-| Removed | Use instead |
-| --- | --- |
-| `Width`, `Height` | `Cols`, `Rows` |
-| `WaitPattern` | a `/regex/` argument on `Wait` |
-| `CssVariables` | None |
-| `Margin`, `MarginFill`, `WindowBarSize`, `BorderRadius` | None (`Padding` is the only spacing setting) |
-
 ## What is checked
 
 Settings are checked by `vcr validate` and by `vcr <tape>` **before the shell is launched**. The
@@ -247,12 +203,10 @@ problem, under `Error: Invalid settings:`; the command exits with code 1.
 | `WorkingDirectory` | the directory must exist |
 | `Mode static` | every `Output` must be `.svg` or `.png` |
 
-**Warnings only:** an unrecognized `Mode` or `Size` value, and every name under
-[Deprecated settings](#deprecated-settings).
+**Warnings only:** an unrecognized `Mode` or `Size` value.
 
-**Not checked:** `Theme` (an unknown name falls back to `Default`), `Shell` names (an unrecognized
-shell is launched with the `bash` configuration), and the values of the no-effect deprecated
-settings beyond their type. A tape with no `Output` is allowed.
+**Not checked:** `Theme` (an unknown name falls back to `Default`) and `Shell` names (an unrecognized
+shell is launched with the `bash` configuration). A tape with no `Output` is allowed.
 
 Separately, raster output fails at encode time if a frame would exceed 100,000,000 pixels; reduce
 `Cols`/`Rows` or `FontSize`.

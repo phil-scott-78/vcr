@@ -43,7 +43,7 @@ So `--set` always wins, then the tape's own configuration (including any preset 
 > [!NOTE]
 > A `--set KEY=VALUE` is parsed and validated like a tape `Set KEY VALUE`, before the shell launches:
 >
-> - A misspelled or removed key stops the run with a suggestion: `--set Bogus=1` fails with "Unknown setting name 'Bogus'. Did you mean 'Cols'?".
+> - A misspelled key stops the run with a suggestion: `--set Bogus=1` fails with "Unknown setting name 'Bogus'. Did you mean 'Cols'?".
 > - Values use tape syntax, so durations take units: `--set WaitTimeout=30s`. A bare number on a duration setting means seconds (milliseconds for `TypingSpeed`). See [Duration Parsing](xref:docs.reference.duration-parsing).
 > - A value of the wrong shape (`--set Cols=wide`) or out of range (`--set Cols=0`) is rejected with a message naming the setting.
 

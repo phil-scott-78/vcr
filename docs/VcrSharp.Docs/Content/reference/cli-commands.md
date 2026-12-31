@@ -14,7 +14,7 @@ The command-line application is `vcr`. It is a single .NET tool with one default
 | `vcr <tape-file>` | Record/play a tape to its `Output` target(s). |
 | `vcr validate <tape-file>` | Parse a tape, resolve presets, and report command counts without recording. |
 | `vcr themes` | List the built-in themes. |
-| `vcr migrate <directory>` | Factor shared settings out of legacy tapes into a `vcr.toml` preset. |
+| `vcr migrate <directory>` | Factor shared settings out of a directory of tapes into a `vcr.toml` preset. |
 | `vcr snap <command>` | Run a command and write a static SVG of its final output. |
 | `vcr capture <command>` | Run a command and write an animated SVG of its full output. |
 | `vcr record [output-tape]` | Interactively record keystrokes and author a `.tape` file. |
@@ -44,7 +44,7 @@ Before the shell is launched, the command exits with code 1 if a setting is inva
 
 `--set`:
 
-- The key must be a setting name (matched **case-insensitively**). An unknown or removed name stops the run with `--set KEY=VALUE: Unknown setting name 'KEY'`, plus a "Did you mean…?" suggestion when one is close.
+- The key must be a setting name (matched **case-insensitively**). An unknown name stops the run with `--set KEY=VALUE: Unknown setting name 'KEY'`, plus a "Did you mean…?" suggestion when one is close.
 - The value is read as a tape `Set` value: durations with units (`--set WaitTimeout=5s`), booleans, numbers, and bare words (`--set Size=fit-height`). A value that is not a single such token (a path, or a name with a space such as `--set Theme="One Dark"`) is taken as a literal string.
 - It replaces the matching `Set` from the tape or from a preset, and is exempt from the tape's once-only and before-actions rules.
 - When the same key is given more than once, the first value is used.
@@ -62,7 +62,7 @@ Parse a tape, resolve its presets and macros, check its settings, then print a c
 
 - `<tape-file>`: path to the `.tape` file. A missing file exits with code 1.
 
-This command takes no options. It reports parse errors, `vcr.toml` errors, deprecation and `Mode`/`Size` value warnings, and wrong-type and out-of-range setting values, which it finds by applying the settings the way a recording would. It exits with code 1 on any error. It does not see `--set` or `-o` overrides, which exist only on the default command. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
+This command takes no options. It reports parse errors, `vcr.toml` errors, `Mode`/`Size` value warnings, and wrong-type and out-of-range setting values, which it finds by applying the settings the way a recording would. It exits with code 1 on any error. It does not see `--set` or `-o` overrides, which exist only on the default command. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
 
 ## `vcr themes`
 
@@ -72,7 +72,7 @@ This command takes no positional arguments and no options. For applying themes, 
 
 ## `vcr migrate <directory>`
 
-Mine a directory of tapes into a shared `vcr.toml` preset and rewrite each tape to `Use` that preset. **Runs as a dry run by default.** Pass `--write` to apply the changes. Each rewrite is equivalence-checked, and a tape whose rewrite would change its resolved configuration or actions is left untouched. Deprecated `StaticOutput`/`FitToContent` settings are emitted as `mode`/`size`.
+Mine a directory of tapes into a shared `vcr.toml` preset and rewrite each tape to `Use` that preset. **Runs as a dry run by default.** Pass `--write` to apply the changes. Each rewrite is equivalence-checked, and a tape whose rewrite would change its resolved configuration or actions is left untouched.
 
 **Positional argument**
 

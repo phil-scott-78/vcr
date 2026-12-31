@@ -19,9 +19,6 @@ Install VCR# as a global .NET tool:
 dotnet tool install --global vcr
 ```
 
-> [!NOTE]
-> VCR# was rewritten substantially after `0.0.35`. If you depend on the pre-rewrite behavior and aren't ready to migrate, pin that version with `dotnet tool install --global vcr --version 0.0.35`.
-
 ## What you can do
 
 - **Record tapes**: script a demo in a `.tape` file and render it to SVG, GIF, MP4, WebM, PNG, or a frame directory.
@@ -50,7 +47,7 @@ The documentation is organized into four areas.
 
 ### Explanation: understand how it works
 
-- [The browserless engine](xref:docs.explanation.browserless-engine): why there is no browser, and what runs instead.
+- [How VCR# renders a terminal](xref:docs.explanation.browserless-engine): the in-process pipeline from shell to cell grid to output.
 - [How capture finishes](xref:docs.explanation.capture-finishes): how VCR# decides a recording is done.
 
 ### Reference: look up the details

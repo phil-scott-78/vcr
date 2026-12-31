@@ -148,6 +148,6 @@ lower it for a smaller file when fine motion doesn't matter.
 ## See also
 
 - [Tune capture timing](xref:docs.how-to.timing)
-- [How VCR# renders a terminal without a browser](xref:docs.explanation.browserless-engine)
+- [How VCR# renders a terminal](xref:docs.explanation.browserless-engine)
 - [Wait for output before continuing](xref:docs.how-to.waiting)
 - [Configuration options reference](xref:docs.reference.configuration-options)

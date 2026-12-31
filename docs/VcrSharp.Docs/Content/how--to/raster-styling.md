@@ -34,9 +34,8 @@ Wait
 ```
 
 > [!NOTE]
-> `Set LetterSpacing` and `Set LineHeight` are deprecated. They still parse, but they have no effect in any
-> output format and print a warning such as `'Set LetterSpacing' is deprecated — it has no effect; the cell
-> width is fixed by FontSize.` Cell spacing is derived from `FontSize` alone.
+> Cell spacing is derived from `FontSize` alone: there is no separate letter-spacing or line-height
+> setting.
 
 ## The FontFamily gotcha: raster loads, SVG names
 

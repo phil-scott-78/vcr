@@ -96,6 +96,18 @@ public class WaitCommand(WaitScope scope = WaitScope.Buffer, TimeSpan? timeout =
             context.State.LastBufferSnapshot = string.Empty;
         }
 
+        // A bare Wait looks for the shell prompt. An Exec tape's shell exits instead of re-prompting, so
+        // for a bare Wait the process ending is the signal that the command is done. An explicit pattern
+        // gets no such pass: if the process exits and the text never appeared, the wait has failed.
+        if (!matched && Pattern == null && page.HasExited)
+            matched = true;
+
+        if (!matched && page.HasExited)
+        {
+            throw new InvalidOperationException(
+                $"Wait: the process exited before pattern '{pattern}' appeared in the {Scope.ToString().ToLower()}");
+        }
+
         if (!matched)
         {
             VcrLogger.Logger.Warning("WaitCommand: Timed out after {TimeoutSeconds}s waiting for pattern '{Pattern}' in {Scope}",

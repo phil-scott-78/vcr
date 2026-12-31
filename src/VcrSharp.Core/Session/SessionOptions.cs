@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using VcrSharp.Core.Parsing;
 using VcrSharp.Core.Parsing.Ast;
 using VcrSharp.Core.Settings;
 
@@ -328,11 +330,11 @@ public class SessionOptions
     {
         var errors = new List<string>();
 
-        if (Cols is <= 0)
-            errors.Add("Cols must be greater than 0");
+        if (Cols is <= 0 or > 10000)
+            errors.Add("Cols must be between 1 and 10000");
 
-        if (Rows is <= 0)
-            errors.Add("Rows must be greater than 0");
+        if (Rows is <= 0 or > 10000)
+            errors.Add("Rows must be between 1 and 10000");
 
         if (!Cols.HasValue && Width <= 0)
             errors.Add("Width must be greater than 0");
@@ -367,8 +369,14 @@ public class SessionOptions
         if (string.IsNullOrWhiteSpace(FontFamily))
             errors.Add("FontFamily must be specified");
 
-        if (OutputFiles.Count == 0)
-            errors.Add("At least one output file must be specified");
+        if (TypingSpeed < TimeSpan.Zero)
+            errors.Add("TypingSpeed must be non-negative");
+
+        if (WaitTimeout <= TimeSpan.Zero)
+            errors.Add("WaitTimeout must be greater than 0");
+
+        if (InactivityTimeout < TimeSpan.Zero || MaxWaitForInactivity < TimeSpan.Zero)
+            errors.Add("InactivityTimeout and MaxWaitForInactivity must be non-negative");
 
         if (StaticOutput)
         {
@@ -378,7 +386,7 @@ public class SessionOptions
                 if (!ext.Equals(".svg", StringComparison.OrdinalIgnoreCase) &&
                     !ext.Equals(".png", StringComparison.OrdinalIgnoreCase))
                 {
-                    errors.Add($"StaticOutput requires .svg or .png output files; got '{file}'");
+                    errors.Add($"Mode static (StaticOutput) requires .svg or .png output files; got '{file}'");
                 }
             }
         }
@@ -399,7 +407,17 @@ public class SessionOptions
             switch (command)
             {
                 case SetCommand set:
-                    ApplySetting(options, set.SettingName, set.Value);
+                    try
+                    {
+                        ApplySetting(options, set.SettingName, set.Value);
+                    }
+                    catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                    {
+                        // A value of the wrong shape (`Set Cols wide`, `Set Framerate fast`) used to surface
+                        // as a bare .NET conversion message with no hint of which setting was at fault.
+                        throw new TapeParseException(
+                            $"Invalid value '{set.Value}' for setting '{set.SettingName}'", ex, set.LineNumber, 1);
+                    }
                     break;
 
                 case OutputCommand output:
@@ -437,6 +455,35 @@ public class SessionOptions
         if (LoopCount is { } count)
             return count <= 1 ? -1 : count - 1;
         return Loop ? 0 : -1;
+    }
+
+    /// <summary>
+    /// Converts a duration setting value. The tape parser hands durations over as a
+    /// <see cref="TimeSpan"/> (presets) or its invariant string form (<c>00:00:02</c>); a bare number
+    /// arrives as a numeric string, and <c>--set</c> / quoted preset values may carry a unit suffix.
+    /// A bare number is seconds, matching <c>Sleep 2</c> and <c>Wait@2</c> — it used to fall through to
+    /// <see cref="TimeSpan.Parse(string)"/>, which reads <c>5</c> as five days.
+    /// </summary>
+    public static TimeSpan ToDuration(object value, bool bareNumberIsMilliseconds = false)
+    {
+        if (value is TimeSpan ts)
+            return ts;
+
+        var text = (value.ToString() ?? string.Empty).Trim();
+        const NumberStyles style = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        var inv = CultureInfo.InvariantCulture;
+
+        if (double.TryParse(text, style, inv, out var bare))
+            return bareNumberIsMilliseconds ? TimeSpan.FromMilliseconds(bare) : TimeSpan.FromSeconds(bare);
+
+        if (text.EndsWith("ms", StringComparison.OrdinalIgnoreCase) && double.TryParse(text[..^2], style, inv, out var ms))
+            return TimeSpan.FromMilliseconds(ms);
+        if (text.EndsWith("s", StringComparison.OrdinalIgnoreCase) && double.TryParse(text[..^1], style, inv, out var sec))
+            return TimeSpan.FromSeconds(sec);
+        if (text.EndsWith("m", StringComparison.OrdinalIgnoreCase) && double.TryParse(text[..^1], style, inv, out var min))
+            return TimeSpan.FromMinutes(min);
+
+        return TimeSpan.Parse(text, inv);
     }
 
     /// <summary>
@@ -523,69 +570,36 @@ public class SessionOptions
                 options.WorkingDirectory = value.ToString();
                 break;
             case "typingspeed":
-                if (value is TimeSpan ts)
-                    options.TypingSpeed = ts;
-                else
-                {
-                    var strValue = value.ToString() ?? "50ms";
-                    // If value is just a number (e.g., "10"), treat it as milliseconds
-                    if (int.TryParse(strValue, out var milliseconds))
-                        options.TypingSpeed = TimeSpan.FromMilliseconds(milliseconds);
-                    else
-                        options.TypingSpeed = TimeSpan.Parse(strValue);
-                }
+                // A bare number is milliseconds here (the natural unit for a per-key delay).
+                options.TypingSpeed = ToDuration(value, bareNumberIsMilliseconds: true);
                 break;
             case "waittimeout":
-                if (value is TimeSpan wt)
-                    options.WaitTimeout = wt;
-                else
-                    options.WaitTimeout = TimeSpan.Parse(value.ToString() ?? "15s");
+                options.WaitTimeout = ToDuration(value);
                 break;
             case "inactivitytimeout":
-                if (value is TimeSpan it)
-                    options.InactivityTimeout = it;
-                else
-                    options.InactivityTimeout = TimeSpan.Parse(value.ToString() ?? "5s");
+                options.InactivityTimeout = ToDuration(value);
                 break;
             case "maxwaitforinactivity":
-                if (value is TimeSpan mwi)
-                    options.MaxWaitForInactivity = mwi;
-                else
-                    options.MaxWaitForInactivity = TimeSpan.Parse(value.ToString() ?? "120s");
+                options.MaxWaitForInactivity = ToDuration(value);
                 break;
             case "startwaittimeout":
-                if (value is TimeSpan swt)
-                    options.StartWaitTimeout = swt;
-                else
-                    options.StartWaitTimeout = TimeSpan.Parse(value.ToString() ?? "10s");
+                options.StartWaitTimeout = ToDuration(value);
                 break;
             case "startbuffer":
-                if (value is TimeSpan sb)
-                    options.StartBuffer = sb;
-                else
-                    options.StartBuffer = TimeSpan.Parse(value.ToString() ?? "500ms");
+                options.StartBuffer = ToDuration(value);
                 break;
             case "endbuffer":
             case "holdduration": // forward name for EndBuffer
-                if (value is TimeSpan eb)
-                    options.EndBuffer = eb;
-                else
-                    options.EndBuffer = TimeSpan.Parse(value.ToString() ?? "1s");
+                options.EndBuffer = ToDuration(value);
                 break;
             case "startupdelay":
-                if (value is TimeSpan sd)
-                    options.StartupDelay = sd;
-                else
-                    options.StartupDelay = TimeSpan.Parse(value.ToString() ?? "3.5s");
+                options.StartupDelay = ToDuration(value);
                 break;
             case "screenshotwaitforinactivity":
                 options.ScreenshotWaitForInactivity = Convert.ToBoolean(value);
                 break;
             case "screenshotinactivitytimeout":
-                if (value is TimeSpan sit)
-                    options.ScreenshotInactivityTimeout = sit;
-                else
-                    options.ScreenshotInactivityTimeout = TimeSpan.Parse(value.ToString() ?? "500ms");
+                options.ScreenshotInactivityTimeout = ToDuration(value);
                 break;
             case "staticoutput":
                 options.StaticOutput = Convert.ToBoolean(value);

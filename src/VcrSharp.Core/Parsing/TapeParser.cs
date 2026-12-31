@@ -94,7 +94,11 @@ public class TapeParser
         QuotedString.Or(Identifier);
 
     private static readonly TokenListParser<TapeToken, double> Number =
-        Token.EqualTo(TapeToken.Number).Apply(Numerics.DecimalDouble);
+        Token.EqualTo(TapeToken.Number).Select(t => ParseNumber(t.ToStringValue()));
+
+    // Invariant parse that also accepts a leading-dot decimal (".5").
+    private static double ParseNumber(string text) =>
+        double.Parse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
     private static readonly TokenListParser<TapeToken, bool> Boolean =
         Token.EqualTo(TapeToken.True).Value(true)
@@ -118,39 +122,45 @@ public class TapeParser
             // Parse the duration string (e.g., "500ms", "2s", "1.5m")
             if (value.EndsWith("ms"))
             {
-                var num = double.Parse(value[..^2], CultureInfo.InvariantCulture);
+                var num = ParseNumber(value[..^2]);
                 return TimeSpan.FromMilliseconds(num);
             }
             else if (value.EndsWith("m") && !value.EndsWith("ms"))
             {
-                var num = double.Parse(value[..^1], CultureInfo.InvariantCulture);
+                var num = ParseNumber(value[..^1]);
                 return TimeSpan.FromMinutes(num);
             }
             else if (value.EndsWith("s"))
             {
-                var num = double.Parse(value[..^1], CultureInfo.InvariantCulture);
+                var num = ParseNumber(value[..^1]);
                 return TimeSpan.FromSeconds(num);
             }
             throw new InvalidOperationException($"Invalid duration format: {value}");
         });
 
+    // A duration unit written as a separate word after a number ("2 s"). Only the three real units
+    // qualify: any other identifier belongs to the next command, so `Sleep 1` followed by `Enter` on
+    // the next line is a one-second sleep and then the Enter key, not an "Invalid duration unit" error.
+    private static readonly TokenListParser<TapeToken, string> SpacedUnit =
+        Token.EqualTo(TapeToken.Identifier)
+            .Where(t => t.ToStringValue().ToLowerInvariant() is "ms" or "s" or "m")
+            .Select(t => t.ToStringValue().ToLowerInvariant());
+
     // Parser for duration that handles both Duration tokens and Number tokens (with optional unit)
     private static readonly TokenListParser<TapeToken, TimeSpan> DurationOrBareNumber =
         Duration.Or(
             from num in Number
-            from unit in Identifier!.OptionalOrDefault()
-            select unit != null
-                ? unit.ToLower() switch
-                {
-                    "ms" => TimeSpan.FromMilliseconds(num),
-                    "m" => TimeSpan.FromMinutes(num),
-                    "s" => TimeSpan.FromSeconds(num),
-                    _ => throw new InvalidOperationException($"Invalid duration unit: {unit}")
-                }
-                : TimeSpan.FromSeconds(num)  // Bare number defaults to seconds
+            from unit in SpacedUnit!.Try().OptionalOrDefault()
+            select unit switch
+            {
+                "ms" => TimeSpan.FromMilliseconds(num),
+                "m" => TimeSpan.FromMinutes(num),
+                "s" => TimeSpan.FromSeconds(num),
+                _ => TimeSpan.FromSeconds(num)  // Bare number defaults to seconds
+            }
         );
 
-    // Speed modifier parser (@100ms, @.5, @1s)
+    // Speed modifier parser (@100ms, @0.5, @.5, @1s)
     private static readonly TokenListParser<TapeToken, TimeSpan> SpeedModifier =
         from at in Token.EqualTo(TapeToken.At)
         from duration in DurationOrBareNumber
@@ -323,7 +333,15 @@ public class TapeParser
         from body in QuotedString.Select(s => (ICommand)new ExecCommand(s, keyword.Position.Line))
             .Or(
                 from name in Identifier
-                from arg in QuotedString.Or(Identifier)!.OptionalOrDefault()
+                // The macro argument must sit on the Exec line. Newlines are not tokens, so without this
+                // guard a no-arg `Exec showcase` swallowed the next line's key (`Enter`) as its argument.
+                from arg in Token.EqualTo(TapeToken.String).Where(t => t.Position.Line == keyword.Position.Line)
+                        .Select(t => ProcessEscapes(t.ToStringValue()))
+                    .Or(Token.EqualTo(TapeToken.StringLiteral).Where(t => t.Position.Line == keyword.Position.Line)
+                        .Select(t => StripQuotes(t.ToStringValue())))
+                    .Or(Token.EqualTo(TapeToken.Identifier).Where(t => t.Position.Line == keyword.Position.Line)
+                        .Select(t => t.ToStringValue()))!
+                    .Try().OptionalOrDefault()
                 select (ICommand)Ast.ExecCommand.Macro(name, arg, keyword.Position.Line)
             )
         select body;

@@ -246,10 +246,11 @@ public class SessionOptions
     public TimeSpan StartBuffer { get; set; } = TimeSpan.FromMilliseconds(0);
 
     /// <summary>
-    /// Gets or sets the amount of time to include after the last detected activity.
-    /// Recording will continue for this duration after the last buffer change.
+    /// Gets or sets how long the final frame is held: the recording ends this long after the last
+    /// screen change (or the end of the tape's commands, if that is later). <c>HoldDuration</c> is an
+    /// alias. Defaults to 1 second.
     /// </summary>
-    public TimeSpan EndBuffer { get; set; } = TimeSpan.FromMilliseconds(100);
+    public TimeSpan EndBuffer { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Gets or sets the delay before executing Exec commands at startup.
@@ -374,6 +375,9 @@ public class SessionOptions
 
         if (WaitTimeout <= TimeSpan.Zero)
             errors.Add("WaitTimeout must be greater than 0");
+
+        if (EndBuffer < TimeSpan.Zero)
+            errors.Add("EndBuffer must be non-negative");
 
         if (InactivityTimeout < TimeSpan.Zero || MaxWaitForInactivity < TimeSpan.Zero)
             errors.Add("InactivityTimeout and MaxWaitForInactivity must be non-negative");

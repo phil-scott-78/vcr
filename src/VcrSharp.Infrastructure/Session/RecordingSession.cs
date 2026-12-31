@@ -130,6 +130,11 @@ public sealed class RecordingSession(SessionOptions options)
                 await command.ExecuteAsync(context, cancellationToken);
             }
 
+            // Where the tape's own timeline ends: a trailing `Sleep` is part of the recording even though
+            // nothing changes on screen during it.
+            double loopEndSeconds;
+            lock (capture.Lock) loopEndSeconds = capture.Sw.Elapsed.TotalSeconds;
+
             // Let output settle so the final command's tail is captured. Use the inactivity/max budget,
             // plus a minimum wait when Exec is present so we don't settle on the pre-output prompt while a
             // slow command (e.g. `dotnet run`) is still starting up.
@@ -152,8 +157,13 @@ public sealed class RecordingSession(SessionOptions options)
                     else if (capture.Frames.Count > 0) capture.Frames[^1] = finalFrame;
                 }
                 capture.Capturing = false;
-                totalSeconds = capture.Sw.Elapsed.TotalSeconds;
                 states = new List<TerminalStateWithTime>(capture.Frames);
+                // The recording ends EndBuffer after its last moment of interest — the last screen change
+                // or the end of the tape's commands, whichever is later. The settle wait above only exists
+                // to detect that the output has finished; its idle tail (InactivityTimeout of nothing
+                // happening) is not part of the recording.
+                totalSeconds = ComputeTotalSeconds(
+                    states.Count > 0 ? states[^1].TimestampSeconds : 0, loopEndSeconds, options.EndBuffer);
             }
 
             progress?.Report("Encoding...");
@@ -200,6 +210,13 @@ public sealed class RecordingSession(SessionOptions options)
             pty.Dispose();
         }
     }
+
+    /// <summary>
+    /// Total recording length: <paramref name="endBuffer"/> past the later of the last captured screen
+    /// change and the end of the command loop. This is what holds the final frame on screen.
+    /// </summary>
+    internal static double ComputeTotalSeconds(double lastFrameSeconds, double loopEndSeconds, TimeSpan endBuffer)
+        => Math.Max(lastFrameSeconds, loopEndSeconds) + Math.Max(0, endBuffer.TotalSeconds);
 
     private async Task RenderStaticAsync(TerminalContent content, string outPath, CancellationToken cancellationToken)
     {

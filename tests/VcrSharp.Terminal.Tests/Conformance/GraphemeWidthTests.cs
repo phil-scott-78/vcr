@@ -58,4 +58,34 @@ public sealed class GraphemeWidthTests
         var input = "#" + (char)0xFE0F + "Z";
         ColOf(Render(input), "Z").ShouldBe(1);
     }
+
+    // --- BMP emoji-presentation dingbats (regression: Spectre table misalignment) ---
+    // The producer (e.g. Spectre.Console) sizes table cells with the Wcwidth East-Asian-Width +
+    // Emoji_Presentation tables: ❌ U+274C is EAW=Wide (2 cells), ✔ U+2714 is EAW=N (1 cell).
+    // The engine must advance the cursor by the same amount or a recorded table's column dividers
+    // drift — the cross-mark cell previously came up one column short, staggering every border to
+    // its right. These pin the width contract for the Dingbats/Misc-Symbols block (0x2600–0x27BF)
+    // that the old hand-rolled range table missed.
+
+    [Fact]
+    public void CrossMark_IsWide()
+    {
+        // ❌ U+274C (Emoji_Presentation=Yes, EAW=W) → width 2; 'Z' lands at column 2.
+        ColOf(Render(char.ConvertFromUtf32(0x274C) + "Z"), "Z").ShouldBe(2);
+    }
+
+    [Fact]
+    public void HeavyCheckMark_IsNarrow()
+    {
+        // ✔ U+2714 (EAW=N) → width 1; 'Z' lands at column 1. This is the glyph Spectre's
+        // :check_mark: emits, so it must stay narrow even as the cross-mark widens.
+        ColOf(Render(char.ConvertFromUtf32(0x2714) + "Z"), "Z").ShouldBe(1);
+    }
+
+    [Fact]
+    public void WhiteHeavyCheckMark_IsWide()
+    {
+        // ✅ U+2705 (Emoji_Presentation=Yes) → width 2; 'Z' lands at column 2.
+        ColOf(Render(char.ConvertFromUtf32(0x2705) + "Z"), "Z").ShouldBe(2);
+    }
 }

@@ -17,4 +17,12 @@
     <ProjectReference Include="..\VcrSharp.Core\VcrSharp.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Display-width tables (East-Asian-Width + Emoji_Presentation). This is the same
+         data Spectre.Console uses to lay out tables/markup, so the engine's cell-width
+         advance agrees with the apps it records (e.g. a Spectre table with the cross/check
+         marks stays aligned). Pure managed data, no OS/PTY dependency. -->
+    <PackageReference Include="Wcwidth" Version="3.0.0" />
+  </ItemGroup>
+
 </Project>

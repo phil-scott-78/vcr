@@ -1,16 +1,16 @@
 ---
 title: "How to Control Fonts and Padding (Raster vs SVG)"
-description: "Set the font, font size, and padding for GIF, MP4, WebM, PNG, and SVG output — and understand why a raster file bakes the font in while an SVG only names it"
+description: "Set the font, font size, and padding for GIF, MP4, WebM, PNG, and SVG output, and understand why a raster file bakes the font in while an SVG only names it"
 uid: "docs.how-to.raster-styling"
 order: 2560
 ---
 
 ## Overview
 
-Three settings shape the type and spacing of every output format — the raster pipeline (GIF, MP4, WebM,
-PNG, and the frame directory) and the SVG pipeline alike: `FontFamily`, `FontSize`, and `Padding`.
-`FontSize` and `Padding` behave the same in both. `FontFamily` does not, and that difference is the one
-gotcha worth memorizing: the raster path **loads** a real font and bakes its glyphs into the pixels, while
+Three settings shape the type and spacing of every output format, in both the raster pipeline (GIF, MP4, WebM,
+PNG, and the frame directory) and the SVG pipeline: `FontFamily`, `FontSize`, and `Padding`.
+`FontSize` and `Padding` behave the same in both. `FontFamily` does not:
+the raster path **loads** a real font and bakes its glyphs into the pixels, while
 SVG only **names** the font and leaves resolution to whatever viewer opens the file.
 
 ## The settings
@@ -41,8 +41,8 @@ Wait
 ## The FontFamily gotcha: raster loads, SVG names
 
 - **The raster path (GIF/MP4/WebM/PNG/frames) _loads_ a font.** VCR# looks up `FontFamily` among the
-  installed system fonts and rasterizes glyphs from it. If that name is not installed — including the
-  default generic name `monospace`, which usually matches nothing — VCR# **silently falls back** through
+  installed system fonts and rasterizes glyphs from it. If that name is not installed (including the
+  default generic name `monospace`, which usually matches nothing), VCR# **silently falls back** through
   Cascadia Mono, Cascadia Code, Consolas, Courier New, and DejaVu Sans Mono, and after those to the first
   font installed on the system, whatever it is. There is no warning. The raster renderer only fails, with
   an actionable error, when the machine has no fonts installed at all.
@@ -61,7 +61,7 @@ that rendered it, so it looks the same everywhere, regardless of the fonts on yo
 <VcrTape src="../demos/font-compare.gif" />
 
 > [!CAUTION]
-> A misspelled or missing `FontFamily` does not fail a raster render — it quietly renders in a fallback
+> A misspelled or missing `FontFamily` does not fail a raster render. It renders in a fallback
 > font, and two machines with different fonts installed can produce different-looking GIFs from the same
 > tape. If a raster output looks wrong, check that the named font is installed on the machine doing the
 > rendering. For repeatable results, pick a font you know is on every machine that runs the tape.

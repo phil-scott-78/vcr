@@ -8,14 +8,14 @@ order: 2200
 ## Overview
 
 `Wait` pauses the command loop until the terminal shows what you are waiting for. Use it to keep
-your recording in step with what the program actually prints — pause until a build finishes, a
-server announces it is ready, or a prompt appears asking for input — instead of guessing with a
+your recording in step with what the program prints (pause until a build finishes, a
+server announces it is ready, or a prompt appears asking for input) instead of guessing with a
 fixed `Sleep`.
 
 In the recording below, a small CLI does some setup work and then asks for a project name. The
-tape can't type the answer until that prompt is on screen — and the setup takes an unpredictable
-beat — so it `Wait`s for the prompt, types a response, and `Wait`s again for the confirmation.
-Every step is synchronized to real output, with no guessed timing:
+tape can't type the answer until that prompt is on screen, and the setup takes an unpredictable
+amount of time, so it `Wait`s for the prompt, types a response, and `Wait`s again for the confirmation.
+Every step is synchronized to real output:
 
 <VcrTape src="../demos/wait-pattern.svg" />
 
@@ -34,7 +34,7 @@ Wait        # block until the prompt reappears
 A bare `Wait` is not an inactivity wait: it does not return just because output has gone quiet.
 If the prompt never appears, it times out like any other `Wait` (see [Timeouts](#timeouts)).
 
-In a tape that uses `Exec` there is no prompt — the shell runs the command and exits — so a bare
+In a tape that uses `Exec` there is no prompt (the shell runs the command and exits), so a bare
 `Wait` there returns when the `Exec` process exits.
 
 ## Waiting for a pattern
@@ -52,7 +52,7 @@ pattern (`Wait //`) is a parse error.
 ```tape
 Wait /Complete/           # literal word
 Wait /Build succeeded/    # phrase with a space
-Wait /\d+ tests passed/   # number + text — matches "5 tests passed", "100 tests passed"
+Wait /\d+ tests passed/   # number + text: matches "5 tests passed", "100 tests passed"
 ```
 
 Because the match is case-sensitive, `Wait /success/` will not match `Success`. Use a character
@@ -64,7 +64,7 @@ Wait /[Ss]uccess/         # matches "Success" or "success"
 
 > [!TIP]
 > Check the real output first, then write the smallest pattern that uniquely identifies the
-> moment you want. `Wait /Build done in \d+ms/` is far more reliable than `Wait /done/`, which
+> moment you want. `Wait /Build done in \d+ms/` is more reliable than `Wait /done/`, which
 > can match unrelated text that is already on screen.
 
 ## Wait scopes
@@ -88,8 +88,8 @@ Enter
 Wait@2m /added \d+ packages/      # found even if it has scrolled out of view
 ```
 
-The scrolled-off part only reaches back to the previous `Wait` — each `Wait` that finishes, in any scope,
-moves the starting point forward — and holds at most the last 1000 rows. Text that is still visible on
+The scrolled-off part only reaches back to the previous `Wait` (each `Wait` that finishes, in any scope,
+moves the starting point forward) and holds at most the last 1000 rows. Text that is still visible on
 screen from before the previous `Wait` can still match, so prefer patterns specific to the step you are
 waiting for.
 
@@ -127,7 +127,7 @@ Wait@30s /pattern/
 ```
 
 > [!NOTE]
-> A bare number in `Wait@` is **seconds**, not milliseconds — `Wait@2` means 2s. The same holds for
+> A bare number in `Wait@` is **seconds**, not milliseconds: `Wait@2` means 2s. The same holds for
 > `Sleep`, `Type@`, and duration settings such as `Set WaitTimeout 30`. See
 > [Duration parsing](xref:docs.reference.duration-parsing) for the full rules.
 
@@ -148,9 +148,9 @@ Set WaitTimeout 30s
 > [!IMPORTANT]
 > In an `Exec` tape, a pattern `Wait` does not sit out its timeout once the `Exec` process has
 > exited. If the pattern is on screen at that point the `Wait` succeeds; if it never appeared, the
-> `Wait` fails straight away and the recording stops with an error. So `Wait /Build succeeded/`
+> `Wait` fails immediately and the recording stops with an error. So `Wait /Build succeeded/`
 > fails the recording when the build fails and exits. A bare `Wait` is different: process exit is
-> exactly what it waits for in an `Exec` tape.
+> what it waits for in an `Exec` tape.
 
 ## Combining scope and timeout
 
@@ -198,19 +198,19 @@ Wait /Tests completed/
 
 ## Wait vs. Sleep
 
-`Wait` is adaptive: it pauses for exactly as long as the command needs, up to the timeout. `Sleep`
+`Wait` is adaptive: it pauses for as long as the command needs, up to the timeout. `Sleep`
 pauses for a fixed duration regardless of what the terminal is doing. Prefer `Wait` to synchronize
-with real output, and reach for [`Sleep`](xref:docs.how-to.sleeping) only for deliberate, fixed
-pacing (a beat to let a viewer read the screen).
+with real output, and use [`Sleep`](xref:docs.how-to.sleeping) only for deliberate, fixed
+pacing (a pause to let a viewer read the screen).
 
 > [!NOTE]
-> You do not need a `Wait` at the very end of a tape just to catch the last output. After the
+> You do not need a `Wait` at the end of a tape to catch the last output. After the
 > last command, VCR# waits once for the screen to go quiet before it finishes the recording. See
 > [Tune capture timing](xref:docs.how-to.timing) for how that final settle works.
 
 ## See also
 
-- [Tape syntax reference](xref:docs.reference.tape-syntax) — full grammar for `Wait` and its suffixes
-- [Tune capture timing](xref:docs.how-to.timing) — how VCR# detects that output has finished, and the final-frame hold
-- [Pause with Sleep](xref:docs.how-to.sleeping) — fixed pauses for deliberate pacing
-- [Duration parsing](xref:docs.reference.duration-parsing) — units and bare-number rules
+- [Tape syntax reference](xref:docs.reference.tape-syntax): full grammar for `Wait` and its suffixes
+- [Tune capture timing](xref:docs.how-to.timing): how VCR# detects that output has finished, and the final-frame hold
+- [Pause with Sleep](xref:docs.how-to.sleeping): fixed pauses for deliberate pacing
+- [Duration parsing](xref:docs.reference.duration-parsing): units and bare-number rules

@@ -32,9 +32,9 @@ vcr themes
 ```
 
 > [!IMPORTANT]
-> An unknown theme name silently falls back to `Default` — there is no error or warning. Names are matched case-insensitively (`"dracula"` works), but **spaces matter**: write `"One Dark"`, not `"OneDark"`, and `"Gruvbox Dark"`, not `"GruvboxDark"`. If a recording comes out in the default colors, check the name first.
+> An unknown theme name falls back to `Default` with no error or warning. Names are matched case-insensitively (`"dracula"` works), but **spaces matter**: write `"One Dark"`, not `"OneDark"`, and `"Gruvbox Dark"`, not `"GruvboxDark"`. If a recording comes out in the default colors, check the name first.
 
-VCR# ships exactly ten themes. There is no custom-theme or per-ANSI-color override feature — you choose one of the built-in palettes. (`Set CssVariables` is not a real setting; using it is a parse error.)
+VCR# ships ten themes. There is no custom-theme or per-ANSI-color override feature. You choose one of the built-in palettes. (`Set CssVariables` is not a real setting; using it is a parse error.)
 
 ## The ten built-in themes
 
@@ -73,7 +73,7 @@ The fallback palette (VS Code Dark+ style), used whenever no theme is set or an 
 
 ## Change the theme without editing the tape
 
-A `--set` override replaces the tape's own `Set Theme` line (or adds one if the tape has none), so it is the quickest way to try a theme. The key must be a real setting name — an unknown key is an error:
+A `--set` override replaces the tape's own `Set Theme` line (or adds one if the tape has none), so it is the quickest way to try a theme. The key must be a real setting name. An unknown key is an error:
 
 ```powershell
 vcr demo.tape --set Theme=Dracula -o dracula.svg
@@ -107,11 +107,11 @@ The `snap`, `capture`, and `record` verbs all accept a `--theme` option, but the
   vcr capture "dotnet --version" --theme Nord -o version.svg
   ```
 
-- `vcr record --theme <name>` **eagerly resolves** the name (falling back to `Default` if it does not match) and writes it into the generated tape's `Set` header. That header configures *playback* of the recorded tape — it does not change how the live shell looks while you are recording.
+- `vcr record --theme <name>` **eagerly resolves** the name (falling back to `Default` if it does not match) and writes it into the generated tape's `Set` header. That header configures *playback* of the recorded tape. It does not change how the live shell looks while you are recording.
 
 ## What a theme does and does not affect
 
-A theme sets the foreground, background, and the 16-color ANSI palette. Everything else — font size, padding, transparency — is independent of the theme and configured separately (see [configuration options](xref:docs.reference.configuration-options)).
+A theme sets the foreground, background, and the 16-color ANSI palette. Everything else (font size, padding, transparency) is independent of the theme and configured separately (see [configuration options](xref:docs.reference.configuration-options)).
 
 To keep a theme's text colors but drop its background, combine it with `Set TransparentBackground true`. SVG, PNG, frame-directory, and WebM output carry real transparency. GIF and MP4 cannot, so they are always rendered on the theme's background color. See [transparency](xref:docs.how-to.transparency) for the details.
 

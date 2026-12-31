@@ -11,7 +11,7 @@ Tapes that still use commands or settings removed from the grammar cannot be mig
 
 ## Preview the migration (dry run)
 
-`vcr migrate` is a **dry run by default** — it prints the `vcr.toml` it would generate and a per-tape table, but writes nothing. Run it against the directory holding your tapes:
+`vcr migrate` is a **dry run by default**. It prints the `vcr.toml` it would generate and a per-tape table, and writes nothing. Run it against the directory holding your tapes:
 
 ```powershell
 vcr migrate samples/
@@ -44,7 +44,7 @@ Enter
 Wait
 ```
 
-The `Set Theme`, `Set FontSize`, and friends that used to sit at the top are now inherited from the preset.
+The `Set Theme`, `Set FontSize`, and other shared lines that used to sit at the top are now inherited from the preset.
 
 ## How tapes are clustered
 
@@ -80,7 +80,7 @@ vcr migrate docs/ --recursive --write
 
 ## The equivalence guarantee
 
-Each candidate rewrite is checked against the original: VCR# resolves both the original commands and the rewritten `Use`-based version and compares a fingerprint of the two. If they differ, the rewrite is discarded and the tape is left exactly as it was, reported as `equivalence drift (left untouched)`. The summary line tells you whether anything drifted: it either confirms that every rewrite resolves to an identical config and action sequence, or warns how many tapes were left untouched.
+Each candidate rewrite is checked against the original: VCR# resolves both the original commands and the rewritten `Use`-based version and compares a fingerprint of the two. If they differ, the rewrite is discarded and the tape is left as it was, reported as `equivalence drift (left untouched)`. The summary line tells you whether anything drifted: it either confirms that every rewrite resolves to an identical config and action sequence, or warns how many tapes were left untouched.
 
 The fingerprint covers the action sequence (every `Type`, key, `Wait`, `Sleep`, `Exec`, and so on), the `Output` paths, `Env` values, and these settings: `Cols`, `Rows`, `FontSize`, `FontFamily`, `LetterSpacing`, `LineHeight`, `Theme`, `TransparentBackground`, `DisableCursor`, `CursorBlink`, `Padding`, `EndBuffer`, `StartBuffer`, `TypingSpeed`, `Shell`, `WorkingDirectory`, `Framerate`, and `Mode`/`Size` (static and fit).
 
@@ -88,7 +88,7 @@ The fingerprint covers the action sequence (every `Type`, key, `Wait`, `Sleep`, 
 > The check does **not** compare `PlaybackSpeed`, `Loop`, `LoopCount`, `MaxColors`, `WaitTimeout`, `InactivityTimeout`, `SvgIntrinsicSize`, `SvgMetadata`, or the `fit-height` variant of `Size`. If one of those is mined into the preset, a tape in the same profile that never set it will start inheriting it, and the check will not flag that. Review the dry-run `vcr.toml` for those keys before you pass `--write`.
 
 > [!TIP]
-> If the summary reports tapes left untouched due to equivalence drift, that is migrate protecting you, not a bug. Those tapes used a value that does not survive the round-trip cleanly; leave them as literal `Set` lines, or fix them by hand.
+> If the summary reports tapes left untouched due to equivalence drift, the check is working as intended. Those tapes used a value that does not survive the round-trip cleanly; leave them as literal `Set` lines, or fix them by hand.
 
 ## Deprecated settings in the preset
 
@@ -101,14 +101,14 @@ This only applies to settings that move into the preset. A `Set StaticOutput` or
 
 ## Coming from VHS
 
-VCR# is inspired by [VHS](https://github.com/charmbracelet/vhs), and most of the tape grammar will feel familiar — but several VHS commands and settings were removed and are now **parse errors**. There is no automatic converter for these; rewrite them by hand.
+VCR# is inspired by [VHS](https://github.com/charmbracelet/vhs), and most of the tape grammar will feel familiar, but several VHS commands and settings were removed and are now **parse errors**. There is no automatic converter for these; rewrite them by hand.
 
 ### Removed commands (parse errors)
 
 | VHS command | Use instead |
 |---|---|
 | `Copy` / `Paste` | `Type "..."` the literal text, or drive a real clipboard with [`Exec`](xref:docs.tutorials.exec-commands). |
-| `Require` | Nothing — VCR# checks only for FFmpeg, and only when an `Output` is `.gif`/`.mp4`/`.webm`. |
+| `Require` | Nothing. VCR# checks only for FFmpeg, and only when an `Output` is `.gif`/`.mp4`/`.webm`. |
 | `Source` | A [`vcr.toml` preset](xref:docs.reference.vcr-toml) pulled in with [`Use`](xref:docs.how-to.presets). |
 
 ### Removed settings (parse errors)
@@ -117,10 +117,10 @@ VCR# is inspired by [VHS](https://github.com/charmbracelet/vhs), and most of the
 |---|---|
 | `Set Width` / `Set Height` | `Set Cols` and `Set Rows` (the grid is sized in cells, not pixels). |
 | `Set WaitPattern` | The pattern goes on the command: `Wait /regex/`. See [Waiting for output](xref:docs.how-to.waiting). |
-| `Set CssVariables` | Nothing — there is no CSS injection. Pick a built-in [theme](xref:docs.how-to.themes); there is no per-color override. |
+| `Set CssVariables` | Nothing. There is no CSS injection. Pick a built-in [theme](xref:docs.how-to.themes); there is no per-color override. |
 
 > [!IMPORTANT]
-> `vcr migrate` does **not** rewrite these removed commands or settings — a tape that still contains them will fail to parse, so migrate reports it as `could not parse` and skips it. Run [`vcr validate`](xref:docs.reference.cli-commands) on a single tape to see the exact parse error, fix it, then migrate.
+> `vcr migrate` does **not** rewrite these removed commands or settings. A tape that still contains them will fail to parse, so migrate reports it as `could not parse` and skips it. Run [`vcr validate`](xref:docs.reference.cli-commands) on a single tape to see the parse error, fix it, then migrate.
 
 ## See also
 

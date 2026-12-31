@@ -26,8 +26,8 @@ A tape may declare several `Output` lines; every format is produced from one rec
 | `.svg` | SVG renderer (text/XML) | Yes, or one static frame with `Mode static` | Alpha | No | No |
 | `.png` | Raster renderer | No (final frame only) | Alpha | No | Yes |
 | no extension (directory) | Raster renderer → PNG sequence + `frames.txt` | Frame sequence | Alpha, per frame | No | Yes |
-| `.gif` | Raster frames → FFmpeg `palettegen`/`paletteuse` | Yes | Ignored — theme background | **Yes** | Yes |
-| `.mp4` | Raster frames → FFmpeg `libx264` | Yes | Ignored — theme background | **Yes** | Yes |
+| `.gif` | Raster frames → FFmpeg `palettegen`/`paletteuse` | Yes | Ignored (theme background) | **Yes** | Yes |
+| `.mp4` | Raster frames → FFmpeg `libx264` | Yes | Ignored (theme background) | **Yes** | Yes |
 | `.webm` | Raster frames → FFmpeg `libvpx-vp9` | Yes | Alpha | **Yes** | Yes |
 
 Common to all formats:
@@ -36,7 +36,7 @@ Common to all formats:
   is not written; `vcr` prints a warning naming the file and still exits 0.
 - **Relative paths** resolve against the directory `vcr` is run from. Missing parent directories are
   created.
-- **Only the visible grid** is rendered — `Cols`×`Rows`, default 80×24 — never scrollback.
+- **Only the visible grid** is rendered (`Cols`×`Rows`, default 80×24), never scrollback.
 - **Fonts.** SVG output loads no font: it writes text elements and draws box-drawing, block, and
   powerline glyphs as vector paths. Raster output (PNG, frames, GIF, MP4, WebM) loads a real font:
   the `FontFamily` setting, then Cascadia Mono, Cascadia Code, Consolas, Courier New, DejaVu Sans
@@ -51,15 +51,15 @@ renderer not to paint the theme background.
 
 | Format | Result |
 | --- | --- |
-| `.svg` | Transparent — the background `<rect>` is omitted. |
-| `.png` | Transparent — RGBA PNG. |
-| directory (frames) | Transparent — each PNG frame is RGBA. |
-| `.webm` | Transparent — VP9 encoded as `yuva420p` (WebM always uses that pixel format; the setting decides whether the frames have a background). |
+| `.svg` | Transparent: the background `<rect>` is omitted. |
+| `.png` | Transparent (RGBA PNG). |
+| directory (frames) | Transparent: each PNG frame is RGBA. |
+| `.webm` | Transparent: VP9 encoded as `yuva420p` (WebM always uses that pixel format; the setting decides whether the frames have a background). |
 | `.gif` | **Opaque.** Always drawn on the theme background; the setting is ignored. |
 | `.mp4` | **Opaque.** Always drawn on the theme background; the setting is ignored. |
 
 One tape can therefore declare a transparent `.svg` or `.webm` alongside a `.gif` or `.mp4`; the
-latter two simply keep the theme background.
+latter two keep the theme background.
 
 <VcrTape src="../demos/transparent.svg" />
 
@@ -81,7 +81,7 @@ For a worked walkthrough see [how to make a recording transparent](xref:docs.how
 
 | `Size` value | Canvas |
 | --- | --- |
-| `grid` (default) | The terminal grid — `Cols`×`Rows` cells (80×24 when unset) plus `Padding` — the same pixel size as raster output. Grows if content is wider or taller. |
+| `grid` (default) | The terminal grid: `Cols`×`Rows` cells (80×24 when unset) plus `Padding`, the same pixel size as raster output. Grows if content is wider or taller. |
 | `fit` | Cropped in both dimensions to the content. |
 | `fit-height` (alias `fit-rows`) | Height cropped to content; full `Cols` width kept only when `Cols` is set explicitly. |
 
@@ -90,7 +90,7 @@ Spelling rules for `Size` are in the
 
 ## PNG
 
-`.png` writes a **single frame** — the final screen — at full grid size. With
+`.png` writes a **single frame**, the final screen, at full grid size. With
 `Set TransparentBackground true` it has a transparent background.
 
 ```tape
@@ -120,7 +120,7 @@ frames/frame-00001.png
 frames/frames.txt
 ```
 
-- Files are named `frame-NNNNN.png` — zero-based, five digits.
+- Files are named `frame-NNNNN.png` (zero-based, five digits).
 - There is one PNG per distinct screen state, not one per tick of `Framerate`.
 - Leading blank frames are dropped.
 - Each frame is an RGBA PNG, so the directory honors `TransparentBackground`.
@@ -183,8 +183,8 @@ The example above uses `Set Loop false`.
 
 ## Mode static
 
-`Set Mode static` requires **every `Output` to be `.svg` or `.png`**. Any other target — `.gif`,
-`.mp4`, `.webm`, a frame directory — is rejected before recording starts, by both `vcr validate`
+`Set Mode static` requires **every `Output` to be `.svg` or `.png`**. Any other target (`.gif`,
+`.mp4`, `.webm`, a frame directory) is rejected before recording starts, by both `vcr validate`
 and `vcr <tape>`.
 
 | Output | Under `Mode static` |

@@ -7,14 +7,14 @@ order: 2350
 
 ## Overview
 
-Turn off the terminal background so whatever is behind your recording — a docs page, a slide, a video
-compositing layer — shows through. Set one option:
+Turn off the terminal background so whatever is behind your recording (a docs page, a slide, a video
+compositing layer) shows through. Set one option:
 
 ```tape
 Set TransparentBackground true
 ```
 
-The catch is that **not every output format can carry transparency.** SVG, PNG, the frame directory, and
+**Not every output format can carry transparency.** SVG, PNG, the frame directory, and
 WebM render with real transparency. GIF and MP4 cannot, so VCR# always renders them on the theme's
 background color, whatever `TransparentBackground` says. Pick a format that matches what you need before
 you record; the [output formats reference](xref:docs.reference.output-formats) has the full per-format
@@ -24,12 +24,12 @@ details.
 
 | Format | `TransparentBackground true` result |
 |--------|-------------------------------------|
-| **SVG** | Real alpha — no background rect is drawn |
+| **SVG** | Real alpha: no background rect is drawn |
 | **PNG** | Real alpha |
 | **Frames** (extension-less directory) | Real alpha (per-frame PNG) |
 | **WebM** | Real alpha (libvpx-vp9, `yuva420p`) |
-| **GIF** | Opaque — rendered on the theme background |
-| **MP4** | Opaque — rendered on the theme background (libx264, `yuv420p`) |
+| **GIF** | Opaque, rendered on the theme background |
+| **MP4** | Opaque, rendered on the theme background (libx264, `yuv420p`) |
 
 > [!NOTE]
 > `Set TransparentBackground true` does no harm to a `.gif` or `.mp4` output: those are painted on the
@@ -39,7 +39,7 @@ details.
 ## See It Through the Page
 
 Both images below were recorded with `Set TransparentBackground true`. Because the page background shows
-straight through them, they read differently in light and dark mode — there is no opaque box behind the
+through them, they look different in light and dark mode: there is no opaque box behind the
 text. The first is an SVG, the second a PNG; both keep their alpha:
 
 <VcrTape src="../demos/transparent.svg" />
@@ -47,11 +47,11 @@ text. The first is an SVG, the second a PNG; both keep their alpha:
 <VcrTape src="../demos/transparent.png" />
 
 If you composited these over a colored panel, only the glyphs and any explicitly colored cells would paint;
-everything else would stay see-through.
+everything else would stay transparent.
 
 ## Make a Transparent SVG or PNG
 
-SVG is the simplest path — it keeps real alpha, needs no FFmpeg, and needs no installed font:
+SVG is the simplest option: it keeps real alpha, needs no FFmpeg, and needs no installed font:
 
 ```tape
 Set TransparentBackground true
@@ -93,7 +93,7 @@ element) or a video editor. The MP4 from the same tape is the same recording on 
 
 ## Why GIF and MP4 Are Opaque
 
-H.264 (`yuv420p`) MP4 has no alpha channel at all, and GIF has only on/off transparency per pixel, so
+H.264 (`yuv420p`) MP4 has no alpha channel, and GIF has only on/off transparency per pixel, so
 neither can carry a smooth transparent background. Rather than produce a broken file, VCR# paints the
 theme's background behind every frame for these two formats. See the
 [output formats reference](xref:docs.reference.output-formats) for the full per-format behavior and the

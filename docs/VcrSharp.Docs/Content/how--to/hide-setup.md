@@ -7,7 +7,7 @@ order: 2250
 
 ## Overview
 
-Most demos need scaffolding that the audience does not care about: changing directory, clearing the screen, exporting an environment variable, priming a cache, or waiting for a slow first build. `Hide` and `Show` let you run that boilerplate without it appearing in the recording, so the recording opens straight on the payoff.
+Most demos need scaffolding that the audience does not care about: changing directory, clearing the screen, exporting an environment variable, priming a cache, or waiting for a slow first build. `Hide` and `Show` let you run that boilerplate without it appearing in the recording, so the recording opens on the part you want to show.
 
 ```tape
 Hide
@@ -18,9 +18,9 @@ Show
 
 ## What Hide and Show do
 
-`Hide` pauses frame capture, and `Show` resumes it. That is all they do — everything between them is just as live as the rest of the tape, and the only thing that stops is the camera.
+`Hide` pauses frame capture, and `Show` resumes it. Nothing else changes between them:
 
-- **Typed commands keep executing while hidden.** `Type`, key presses, `Sleep`, and `Wait` all run normally; the shell receives every keystroke and produces output. VCR# simply does not record frames during that window.
+- **Typed commands keep executing while hidden.** `Type`, key presses, `Sleep`, and `Wait` all run normally; the shell receives every keystroke and produces output. VCR# does not record frames during that window.
 - **The screen is not wiped.** Whatever the hidden commands printed is still on the terminal when you `Show`. Clear it yourself (for example with `clear`) before `Show` if you want a clean start.
 - **The cursor is not affected.** `Hide` does not hide the cursor. Use `Set DisableCursor true` if you want no cursor in the output.
 - **They take no arguments.** Both are bare commands.
@@ -30,7 +30,7 @@ Show
 
 ## The pattern: Hide, Wait, Show, payoff
 
-The reliable shape is to hide the setup, **wait for it to finish**, then show and run the interesting part. The `Wait` is the important bit: because no frames are captured while hidden, you need another way to know the setup is done before you reveal the screen — otherwise `Show` could land in the middle of half-rendered output.
+The reliable shape is to hide the setup, **wait for it to finish**, then show and run the interesting part. The `Wait` matters because no frames are captured while hidden, so you need another way to know the setup is done before you reveal the screen. Without it, `Show` could land in the middle of half-rendered output.
 
 ```tape
 Output "demo.svg"
@@ -49,16 +49,16 @@ Enter
 Wait /passing/
 ```
 
-Here is that flow recorded — the setup is invisible, and the recording opens on a clean screen ready for the real command:
+The setup is invisible, and the recording opens on a clean screen ready for the real command:
 
 <VcrTape src="../demos/hide-show.svg" />
 
 > [!TIP]
-> Use a bare [`Wait`](xref:docs.how-to.waiting) right before `Show` to block until the shell prompt is back, or a pattern `Wait /…/` when you know exactly what the setup prints. Either way, `Show` then reveals a stable screen. See [How to wait for output](xref:docs.how-to.waiting) for patterns and timeouts.
+> Use a bare [`Wait`](xref:docs.how-to.waiting) right before `Show` to block until the shell prompt is back, or a pattern `Wait /…/` when you know what the setup prints. Either way, `Show` then reveals a stable screen. See [How to wait for output](xref:docs.how-to.waiting) for patterns and timeouts.
 
 ## Hiding a slow first run
 
-A common use is warming up something slow — a first compile, a container pull, a cold cache — so the visible recording starts the moment it is fast and tidy. Type the slow step while hidden, wait for it, clear the screen, then show:
+A common use is warming up something slow (a first compile, a container pull, a cold cache) so the visible recording starts after the slow step is done. Type the slow step while hidden, wait for it, clear the screen, then show:
 
 ```tape
 Output "build-demo.svg"
@@ -85,11 +85,11 @@ Wait@1m /Listening on/
 `Hide`/`Show` shape an *animated* recording by leaving the setup out. If instead you only want one still frame of finished output, you have two other tools:
 
 - [`Screenshot <path>`](xref:docs.how-to.screenshots) grabs a single frame mid-recording without affecting capture of the rest.
-- `Set Mode static` with an `.svg` output emits exactly one final frame instead of an animation. See [How to build static widgets](xref:docs.how-to.static-widgets).
+- `Set Mode static` with an `.svg` output emits one final frame instead of an animation. See [How to build static widgets](xref:docs.how-to.static-widgets).
 
 ## The last frame is always recorded
 
-When the command loop ends, VCR# waits for the screen to settle and appends that final screen to the recording — even if the tape is still hidden at that point. Two consequences:
+When the command loop ends, VCR# waits for the screen to settle and appends that final screen to the recording, even if the tape is still hidden at that point. Two consequences:
 
 - A `Hide` with no later `Show` drops the frames in between, but the recording still ends on the final screen.
 - You cannot use a trailing `Hide` to keep teardown commands (`cd` back, deleting temp files) out of the recording: whatever they leave on screen becomes the last frame. End the tape on the screen you want viewers to see, and do cleanup outside the tape.

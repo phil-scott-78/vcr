@@ -1,13 +1,12 @@
 ---
 title: "Getting Started"
-description: "Record your first terminal recording with VCR# in about five minutes — no browser, no extra tools."
+description: "Make your first terminal recording with VCR# in about five minutes, with no browser and no extra tools."
 uid: "docs.tutorials.getting-started"
 order: 1000
 ---
 
 In this tutorial you create your first terminal recording with VCR#. You install the tool, write a short tape
-file, validate it, and run it to produce an animated SVG of a shell command. It takes about five minutes, and
-every step succeeds.
+file, validate it, and run it to produce an animated SVG of a shell command. It takes about five minutes.
 
 By the end you have an SVG showing `Hello, VCR#!` appearing in a terminal.
 
@@ -23,8 +22,7 @@ VCR# ships as a .NET global tool. You need the **.NET 10 SDK** installed (the `d
 dotnet tool install --global vcr
 ```
 
-That's everything you need for SVG output. (FFmpeg is only required later for GIF, MP4, or WebM — see the final
-step.)
+SVG output needs nothing else. FFmpeg is only required for GIF, MP4, or WebM, which the final step covers.
 
 Verify the install by listing the built-in themes:
 
@@ -52,18 +50,18 @@ Enter
 Sleep 1s
 ```
 
-Each line, briefly:
+What each line does:
 
-- `Output demo.svg` — the file VCR# will write (SVG, so no FFmpeg needed).
-- `Set Cols 80` / `Set Rows 20` — the terminal size: 80 columns by 20 rows.
-- `Set Theme "Dracula"` — the color scheme.
-- `Type "echo 'Hello, VCR#!'"` — types the command, character by character.
-- `Enter` — presses Enter to run it.
-- `Sleep 1s` — pauses one second so the output stays on screen.
+- `Output demo.svg`: the file VCR# will write (SVG, so no FFmpeg needed).
+- `Set Cols 80` / `Set Rows 20`: the terminal size, 80 columns by 20 rows.
+- `Set Theme "Dracula"`: the color scheme.
+- `Type "echo 'Hello, VCR#!'"`: types the command, character by character.
+- `Enter`: presses Enter to run it.
+- `Sleep 1s`: pauses one second so the output stays on screen.
 
 > [!TIP]
-> `Set` lines must appear before any action command like `Type` or `Enter`. The blank lines are optional — they
-> just group the settings apart from the actions.
+> `Set` lines must appear before any action command like `Type` or `Enter`. The blank lines are optional; they
+> separate the settings from the actions.
 
 ## Validate the tape
 
@@ -73,10 +71,10 @@ Before recording, check that the tape parses cleanly:
 vcr validate demo.tape
 ```
 
-`validate` parses the tape, resolves any config, and checks the settings, then prints a table of command counts —
-but records nothing. It's your safety net: if you mistyped a command or setting name, or gave a setting a value
-that can't work, you get a clear error (often with a "Did you mean…?" suggestion) in a second, instead of waiting
-for a recording to fail. When the table prints with no errors, the tape is ready to run.
+`validate` parses the tape, resolves any config, and checks the settings, then prints a table of command counts.
+It records nothing. If you mistyped a command or setting name, or gave a setting a value that can't work, you get
+an error (often with a "Did you mean…?" suggestion) in about a second, instead of waiting for a recording to
+fail. When the table prints with no errors, the tape is ready to run.
 
 ## Run it
 
@@ -87,8 +85,8 @@ vcr demo.tape
 ```
 
 VCR# launches a real shell in-process, types your commands, records the output, and writes `demo.svg`. There's
-no browser to start and nothing to encode for SVG. After the last command VCR# waits for the output to go quiet —
-about five seconds by default — before it writes the file, so the command takes a few seconds longer to run
+no browser to start and nothing to encode for SVG. After the last command VCR# waits for the output to go quiet
+(about five seconds by default) before it writes the file, so the command takes a few seconds longer to run
 than the recording lasts. That wait is not part of the recording, which ends about a second after the output
 appears.
 
@@ -98,9 +96,8 @@ Open `demo.svg` in any browser or image viewer. You see the command typed out an
 
 <VcrTape src="../demos/hello-world.svg" />
 
-The recording plays back in three beats: an empty terminal, the command typed character by character, and then the
-`Hello, VCR#!` output. That character-by-character typing is what gives the recording its live, terminal-session
-feel.
+The recording starts with an empty terminal, types the command character by character, and then shows the
+`Hello, VCR#!` output.
 
 ## Next: render a GIF
 
@@ -118,8 +115,8 @@ Then run `vcr demo.tape` again to write `demo.gif`.
 
 ## See also
 
-- [Build a typing demo](xref:docs.tutorials.typing-demo) — build a richer demo with navigation and editing.
-- [Capture real command output with Exec](xref:docs.tutorials.exec-commands) — record what a real command prints.
-- [Quick capture](xref:docs.how-to.quick-capture) — record a one-off command without writing a tape.
-- [Tape syntax reference](xref:docs.reference.tape-syntax) — the full list of tape commands.
-- [CLI commands reference](xref:docs.reference.cli-commands) — every `vcr` verb and its options.
+- [Build a typing demo](xref:docs.tutorials.typing-demo): a longer demo with cursor navigation and editing.
+- [Capture real command output with Exec](xref:docs.tutorials.exec-commands): record what a real command prints.
+- [Quick capture](xref:docs.how-to.quick-capture): record a one-off command without writing a tape.
+- [Tape syntax reference](xref:docs.reference.tape-syntax): the full list of tape commands.
+- [CLI commands reference](xref:docs.reference.cli-commands): every `vcr` verb and its options.

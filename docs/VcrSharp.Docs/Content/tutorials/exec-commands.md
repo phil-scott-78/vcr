@@ -5,9 +5,9 @@ uid: "docs.tutorials.exec-commands"
 order: 1250
 ---
 
-In this tutorial you'll record the *real* output of commands you actually run, rather than the simulated keystrokes
-you used in the typing demo. With `Exec`, VCR# launches your command as the shell's foreground process and captures
-exactly what it prints — perfect for accurate documentation, demos, and tutorials that show real tool behavior.
+In this tutorial you'll record the real output of a command instead of the simulated keystrokes you used in the
+typing demo. With `Exec`, VCR# launches your command as the shell's foreground process and captures what it
+prints.
 
 By the end you'll be able to:
 
@@ -58,21 +58,20 @@ Record it:
 vcr exec-demo.tape
 ```
 
-Open `exec-demo.svg`. Notice what's *missing*: nothing is typed. The command line `dotnet --version` never appears —
-only its real output, the installed SDK version, shows up.
+Open `exec-demo.svg`. Nothing is typed. The command line `dotnet --version` never appears; only its output, the
+installed SDK version, shows up.
 
 <VcrTape src="../demos/exec-real-command.svg" />
 
-That's the defining behavior of `Exec`: it runs an actual program and records its actual output, with **no command
-echo**. The launch line is never shown.
+`Exec` runs a program and records its output with **no command echo**. The launch line is never shown.
 
-Notice also that the tape has no `Sleep` at the end. After the last tape command, VCR# waits for the output to go
+The tape also has no `Sleep` at the end. After the last tape command, VCR# waits for the output to go
 quiet before it writes the file, so the finished output is always in the recording.
 
 ## Step 2: How Exec differs from Type
 
-In the typing demo, `Type "..."` simulated a person pressing keys, and the typed text was visible because that *was*
-the demo. `Exec` is the opposite — the command is machinery, not part of the picture, so VCR# hides it:
+In the typing demo, `Type "..."` simulated a person pressing keys, and the typed text was visible because the
+typing was the demo. With `Exec` the command line is not part of the recording, so VCR# hides it:
 
 | | `Type "dotnet --version"` + `Enter` | `Exec "dotnet --version"` |
 |---|---|---|
@@ -85,8 +84,8 @@ into, the shell is started with your command as its hidden foreground process, a
 Any `Type` or key commands later in the tape go to that running program.
 
 > [!TIP]
-> Don't mix paradigms by accident. If you want a visible typed command line, use `Type` + `Enter` and add **no**
-> `Exec`. If you want only real output, use `Exec`.
+> Pick one per tape. If you want a visible typed command line, use `Type` + `Enter` and add **no** `Exec`. If you
+> want only real output, use `Exec`.
 
 ## Step 3: Run several commands
 
@@ -111,23 +110,21 @@ vcr exec-demo.tape
 
 Open the SVG: the SDK version appears, followed immediately by the build output.
 
-There is one thing to know about how this works. `Exec` lines are not run one at a time as the tape reaches them.
-VCR# joins all of them into a single command line (`dotnet --version; dotnet build`) and launches it once, when the
-recording starts. The commands run back to back in the same shell, so state carries over from one to the next — but a
-`Sleep` placed *between* two `Exec` lines does not pause between the commands. It only delays the tape commands that
-follow it.
+`Exec` lines are not run one at a time as the tape reaches them. VCR# joins all of them into a single command line
+(`dotnet --version; dotnet build`) and launches it once, when the recording starts. The commands run back to back in
+the same shell, so state carries over from one to the next. A `Sleep` placed *between* two `Exec` lines does not
+pause between the commands. It only delays the tape commands that follow it.
 
-The recording below shows the shape of such a flow — several steps advancing to a final success line. So that this
-page renders the same way on every machine, it is captured from a small deterministic sample program rather than a
-live `dotnet build` (whose output and timing vary), so your own output will look different. The `Exec` mechanics are
-identical:
+The recording below shows a similar flow: several steps advancing to a final success line. It is captured from a
+small deterministic sample program instead of a live `dotnet build`, whose output and timing vary between machines,
+so your own output will look different. `Exec` works the same way in both:
 
 <VcrTape src="../demos/exec-progress.svg" />
 
 ## Step 4: Hold the recording until the output has appeared
 
 By default VCR# decides the output is finished once the screen has been quiet for a few seconds. A build that pauses silently for
-longer than that — while it restores packages, say — could be cut off early. `Wait` closes that gap: it holds the
+longer than that (while it restores packages, say) could be cut off early. `Wait` prevents this by holding the
 tape until a pattern appears on screen.
 
 Add a `Wait` after the `Exec` lines:
@@ -152,15 +149,14 @@ vcr exec-demo.tape
 ```
 
 The `Wait@60s /Build succeeded/` line holds the tape until the text `Build succeeded` has appeared in the output,
-for up to 60 seconds, and then `Sleep 1s` lets the result rest before the recording finishes. Three details matter
-here:
+for up to 60 seconds, and then `Sleep 1s` holds the result on screen before the recording finishes. Three details:
 
 - The pattern between slashes is a .NET regular expression and is **case-sensitive**.
 - Without `@60s`, a `Wait` gives up after 15 seconds and the recording fails with a timeout error. A build can easily
   take longer than that, which is why this tape raises the limit.
-- If the `Exec` command exits and the pattern never appeared, the `Wait` fails the recording straight away with
-  "the process exited before pattern … appeared". So a failed build stops the recording with a clear error instead
-  of hanging until the timeout or producing an SVG of the wrong output.
+- If the `Exec` command exits and the pattern never appeared, the `Wait` fails the recording immediately with
+  "the process exited before pattern … appeared". A failed build therefore stops the recording with an error
+  instead of hanging until the timeout or producing an SVG of the wrong output.
 
 For everything else `Wait` can do, see [How to wait for output](xref:docs.how-to.waiting).
 
@@ -173,13 +169,12 @@ You've learned to:
 - Run several `Exec` commands in one recording, knowing they launch together at the start
 - Hold a recording until the output has appeared with `Wait`
 
-You now know both simulated typing and real execution. A natural next project is to combine `Exec` with a static SVG to
-produce an embeddable documentation figure — walk through that in
-[Build a doc widget](xref:docs.tutorials.build-a-doc-widget).
+Next, [Build a doc widget](xref:docs.tutorials.build-a-doc-widget) combines `Exec` with a static SVG to produce a
+figure you can embed in documentation.
 
 ## See also
 
-- [Tape syntax reference](xref:docs.reference.tape-syntax) — every command and setting, including `Exec`, `Type`, and `Wait`
-- [Build a doc widget](xref:docs.tutorials.build-a-doc-widget) — turn a real command's output into a still SVG
-- [How to wait for output](xref:docs.how-to.waiting) — `Wait` patterns and timeouts in depth
-- [How capture decides a recording is finished](xref:docs.explanation.capture-finishes) — why no trailing `Sleep` is needed
+- [Tape syntax reference](xref:docs.reference.tape-syntax): every command and setting, including `Exec`, `Type`, and `Wait`
+- [Build a doc widget](xref:docs.tutorials.build-a-doc-widget): turn a real command's output into a still SVG
+- [How to wait for output](xref:docs.how-to.waiting): `Wait` patterns and timeouts in depth
+- [How capture decides a recording is finished](xref:docs.explanation.capture-finishes): why no trailing `Sleep` is needed

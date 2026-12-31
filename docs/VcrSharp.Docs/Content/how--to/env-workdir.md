@@ -12,7 +12,7 @@ Two tape lines let you control the environment the recorded shell starts in:
 - The `Env KEY "value"` command defines an environment variable the launched process can read.
 - The `Set WorkingDirectory "path"` setting launches the session in a specific directory.
 
-Both take effect **before** the session starts, so they shape the shell and any [`Exec`](xref:docs.reference.tape-syntax) command from the very first frame.
+Both take effect **before** the session starts, so they shape the shell and any [`Exec`](xref:docs.reference.tape-syntax) command from the first frame.
 
 ## Set an environment variable
 
@@ -22,7 +22,7 @@ Use `Env` with a key and a **quoted** value:
 Env KEY "value"
 ```
 
-The variable is exported into the shell's environment before launch, so anything the session runs — a typed command or an `Exec` process — can read it.
+The variable is exported into the shell's environment before launch, so anything the session runs (a typed command or an `Exec` process) can read it.
 
 ```tape
 Output "env-vars.svg"
@@ -44,7 +44,7 @@ The recording types a command that echoes the variable back, so the value you se
 > The value must be a quoted string. `Env DEMO_GREETING hello` (no quotes) is a parse error. Use `Env DEMO_GREETING "hello"`.
 
 > [!TIP]
-> Reference the variable using your shell's own syntax. On Windows PowerShell (the default shell) that is `$env:DEMO_GREETING`; in bash or zsh it is `$DEMO_GREETING`. `Env` only sets the variable — how you read it back is up to the command you `Type` or `Exec`.
+> Reference the variable using your shell's own syntax. On Windows PowerShell (the default shell) that is `$env:DEMO_GREETING`; in bash or zsh it is `$DEMO_GREETING`. `Env` only sets the variable. How you read it back is up to the command you `Type` or `Exec`.
 
 You can set several variables by repeating `Env`:
 
@@ -79,7 +79,7 @@ The session starts one directory up from where `vcr` was run (this demo is rende
 The path can be absolute or relative. A relative path is resolved against the process working directory at record time (typically where you run `vcr`), so prefer an absolute path when the recording must be reproducible from anywhere.
 
 > [!IMPORTANT]
-> `WorkingDirectory` is **validated** — the directory must exist. If it does not, the run stops before the shell launches with `WorkingDirectory does not exist: <path>`. [`vcr validate`](xref:docs.reference.cli-commands) runs the same check, so you can confirm the path without recording. Because a relative path is resolved against the directory you run `vcr` from, validate from that same directory.
+> `WorkingDirectory` is **validated**: the directory must exist. If it does not, the run stops before the shell launches with `WorkingDirectory does not exist: <path>`. [`vcr validate`](xref:docs.reference.cli-commands) runs the same check, so you can confirm the path without recording. Because a relative path is resolved against the directory you run `vcr` from, validate from that same directory.
 
 ## Combining both
 
@@ -99,7 +99,7 @@ Here the build runs in the project directory and reads the configuration from th
 
 ## See also
 
-- [Tape syntax reference](xref:docs.reference.tape-syntax) — full grammar for `Env` and every `Set` setting.
-- [CLI commands](xref:docs.reference.cli-commands) — `vcr validate` and the checks it runs before recording.
-- [Run real commands with Exec](xref:docs.tutorials.exec-commands) — how the launch shape changes when a tape uses `Exec`.
-- [Configuration options](xref:docs.reference.configuration-options) — the complete list of `Set` settings and their defaults.
+- [Tape syntax reference](xref:docs.reference.tape-syntax): full grammar for `Env` and every `Set` setting.
+- [CLI commands](xref:docs.reference.cli-commands): `vcr validate` and the checks it runs before recording.
+- [Run real commands with Exec](xref:docs.tutorials.exec-commands): how the launch shape changes when a tape uses `Exec`.
+- [Configuration options](xref:docs.reference.configuration-options): the complete list of `Set` settings and their defaults.

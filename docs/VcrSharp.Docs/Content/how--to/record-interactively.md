@@ -8,17 +8,17 @@ order: 2650
 ## Overview
 
 The `record` command launches a real shell, captures everything you type, and writes it out as a
-`.tape` file. Instead of hand-writing `Type`, `Enter`, and `Sleep` commands, you just *do* the demo
+`.tape` file. Instead of hand-writing `Type`, `Enter`, and `Sleep` commands, you perform the demo
 and let VCR# transcribe it.
 
-This is ideal for:
+Use it for:
 
 - Drafting a tape quickly, then refining it by hand
 - Capturing a workflow you already know how to perform
 - Demos that are easier to perform than to script
 
 Unlike [`snap` and `capture`](xref:docs.how-to.quick-capture), `record` does not produce a GIF or SVG
-directly — it produces a tape file you replay (or edit) afterward.
+directly. It produces a tape file you replay (or edit) afterward.
 
 ## Record a session
 
@@ -29,7 +29,7 @@ vcr record demo.tape
 ```
 
 VCR# launches a shell over an in-process pseudo-terminal and puts your console into raw pass-through
-mode, so **the shell takes over your current terminal** — you see the live session and type into it
+mode, so **the shell takes over your current terminal**: you see the live session and type into it
 directly. Commands run for real. When you are done, end the session by typing `exit` (or pressing
 `Ctrl+D`). VCR# then restores your console and writes `demo.tape`.
 
@@ -37,7 +37,7 @@ If you omit the path, the tape is written to `recording.tape`.
 
 > [!NOTE]
 > `record` captures your keystrokes (the input byte-stream), not the shell's output. That is why it
-> works identically in every shell. For the full story, see
+> works identically in every shell. For details, see
 > [Interactive recording](xref:docs.explanation.interactive-recording).
 
 > [!NOTE]
@@ -61,8 +61,8 @@ Sleep 1.2s
 vcr demo.tape
 ```
 
-You will usually want to open the generated tape and tidy it up — adjust `Sleep` durations, add an
-`Output`, or remove a stray keystroke — before rendering. See
+You will usually want to open the generated tape and edit it (adjust `Sleep` durations, add an
+`Output`, or remove a stray keystroke) before rendering. See
 [Tape syntax](xref:docs.reference.tape-syntax) and the end-to-end walkthrough in
 [Record and replay a session](xref:docs.tutorials.record-and-replay).
 
@@ -88,7 +88,7 @@ Your keystrokes are transcribed into tape commands:
 | Enter | `Enter` |
 | Arrows, Home/End, PageUp/PageDown, Delete, … | `Up`, `Down`, `Home`, … (repeats grouped, e.g. `Up 3`) |
 | `Ctrl+C`, `Alt+b`, `Shift+Tab`, … | `Ctrl+C`, `Alt+b`, `Shift+Tab` |
-| A pause before your next keystroke | `Sleep <duration>` (based on how long you actually paused) |
+| A pause before your next keystroke | `Sleep <duration>` (based on how long you paused) |
 
 Multi-byte keystrokes (such as an arrow key, which arrives as `ESC [ A`) reach VCR# in a single read,
 so escape sequences stay intact and map to the right key. The trailing `exit` (or `Ctrl+D`) you use to
@@ -108,7 +108,7 @@ end the session is stripped automatically. For the full list of key names, see
 | `-v, --verbose` | Enable verbose logging | `-v` |
 
 > [!IMPORTANT]
-> `--font-size` and `--theme` only configure the **generated tape's `Set` header** — they describe how
+> `--font-size` and `--theme` only configure the **generated tape's `Set` header**. They describe how
 > the tape looks when you *replay* it, not how the live session appears in your terminal. `--cols` and
 > `--rows` do both: they are written to the header **and** size the live shell, so a program you run
 > while recording wraps and lays out at that size. Without them the shell takes your console's current
@@ -146,7 +146,7 @@ PowerShell, cmd, bash, zsh, and fish. For why, see
 
 ## See also
 
-- [Record and replay a session](xref:docs.tutorials.record-and-replay) — the full tutorial walkthrough
-- [Interactive recording](xref:docs.explanation.interactive-recording) — how keystroke capture works
-- [CLI commands](xref:docs.reference.cli-commands) — every `vcr` verb and flag
-- [Quick capture with snap and capture](xref:docs.how-to.quick-capture) — render straight to SVG without a tape
+- [Record and replay a session](xref:docs.tutorials.record-and-replay): the full tutorial walkthrough
+- [Interactive recording](xref:docs.explanation.interactive-recording): how keystroke capture works
+- [CLI commands](xref:docs.reference.cli-commands): every `vcr` verb and flag
+- [Quick capture with snap and capture](xref:docs.how-to.quick-capture): render straight to SVG without a tape

@@ -981,6 +981,10 @@ public class SvgRenderer
     private string BgFill(string fallback) =>
         _options.CssVariables ? $"var(--vcr-bg,{OptimizeHexColor(fallback)})" : OptimizeHexColor(fallback);
 
+    // The grid the recorder uses when a tape sets neither Cols nor Rows (see RecordingSession).
+    private const int DefaultCols = 80;
+    private const int DefaultRows = 24;
+
     private void CalculateDimensions()
     {
         // With a measured cell size use it as-is; otherwise estimate from the font size — and ROUND to
@@ -999,13 +1003,15 @@ public class SvgRenderer
         }
         else
         {
-            _canvasWidth = _options.Width;
-            _canvasHeight = _options.Height;
+            // The canvas is the terminal grid: Cols x Rows cells (80x24 when unset, the same default the
+            // recorder launches the PTY with) plus padding — the same size the raster renderer produces.
+            _canvasWidth = (int)Math.Ceiling((_options.Cols ?? DefaultCols) * _charWidth) + 2 * _options.Padding;
+            _canvasHeight = (int)Math.Ceiling((_options.Rows ?? DefaultRows) * _charHeight) + 2 * _options.Padding;
 
-            // Guard against the configured viewport being smaller than the content we actually
+            // Guard against the configured grid being smaller than the content we actually
             // captured. The terminal's real column/row count can exceed the requested Cols/Rows
             // (e.g. the shell re-fits the terminal after a resize), so cells laid out at col*_charWidth
-            // can extend past _options.Width. Without this, those trailing columns - like a table's
+            // can extend past the grid width. Without this, those trailing columns - like a table's
             // right border - fall outside the viewBox/clip and are silently cut off. Grow (never
             // shrink) the canvas so it contains every rendered cell.
             if (_measuredExtentCols.HasValue)

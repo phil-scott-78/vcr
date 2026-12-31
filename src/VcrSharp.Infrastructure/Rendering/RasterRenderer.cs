@@ -41,6 +41,13 @@ public sealed class RasterRenderer
         _cursor = Hex(options.Theme.Cursor, _fg);
     }
 
+    /// <summary>
+    /// Paint the theme background even when <c>TransparentBackground</c> is set. Used for GIF and MP4:
+    /// MP4 has no alpha channel (transparent pixels would encode as black) and GIF has only 1-bit
+    /// transparency (anti-aliased text edges fringe), so those formats always get a solid background.
+    /// </summary>
+    public bool ForceOpaqueBackground { get; init; }
+
     public int Width(TerminalContent c) => (int)Math.Round(c.Cols * _cellW) + 2 * _options.Padding;
     public int Height(TerminalContent c) => (int)Math.Round(c.Rows * _cellH) + 2 * _options.Padding;
 
@@ -60,7 +67,7 @@ public sealed class RasterRenderer
 
         image.Mutate(ctx =>
         {
-            if (!_options.TransparentBackground) ctx.BackgroundColor(_bg);
+            if (!_options.TransparentBackground || ForceOpaqueBackground) ctx.BackgroundColor(_bg);
 
             for (var r = 0; r < content.Rows; r++)
             {

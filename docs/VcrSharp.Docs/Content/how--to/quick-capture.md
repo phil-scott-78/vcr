@@ -1,157 +1,136 @@
 ---
 title: "Quick Capture Without Tape Files"
-description: "Capture terminal screenshots and recordings directly from the command line without creating tape files"
+description: "Capture a command's output to SVG straight from the command line with vcr snap and vcr capture, no tape file required"
 uid: "docs.how-to.quick-capture"
 order: 2620
 ---
 
 ## Overview
 
-The `snap` and `capture` commands record terminal output directly from the command line, with **no tape file** to author. Run one command, get one SVG. They are ideal for:
+The `snap` and `capture` commands record a single shell command directly from the command line, with **no tape file** to author. Run one command, get one SVG. They are ideal for:
 
 - Quick one-off screenshots of command output
 - CI/CD pipelines generating documentation
 - Scripted generation of terminal visuals
 
-Both commands run a single shell command and always produce **SVG** — the output is forced to `.svg` regardless of the extension you pass to `-o`. Because the output is SVG, these commands need **no FFmpeg and no tape file**: you can run them on a clean machine with just the `vcr` tool installed.
+Both commands always produce **SVG**. The `-o`/`--output` option is a **single path** (default `output.svg`), and any non-`.svg` extension is silently rewritten to `.svg` — you cannot get a PNG, GIF, or video from `snap`/`capture`. Because the output is SVG, these commands need **no FFmpeg and no monospace font**: you can run them on a clean machine with just the `vcr` tool installed.
 
 > [!TIP]
 > SVG is the zero-setup format. FFmpeg is only required for `.gif`/`.mp4`/`.webm`, and `snap`/`capture` never emit those — so there is nothing extra to install.
 
-## Snap command
+## Snap: a static screenshot of the final output
 
-`vcr snap` runs your command and writes a **static SVG screenshot of its final output**, cropped to the content extent.
+`vcr snap` runs your command, lets the output settle, and writes a **static SVG of the final state**. It **forces fit-to-content**, so the SVG is cropped to the smallest rectangle that holds the output (no trailing blank rows or padding columns).
 
-### Basic usage
-
-```bash
+```powershell
 vcr snap "echo Hello World" -o hello.svg
 ```
 
-The command waits for your shell command to finish and the terminal output to stabilize, then captures the final state.
-
-Here is a snap of a command's final output (`vcr snap` cropped to the content extent):
+`snap` runs the command in your platform shell (PowerShell on Windows, bash elsewhere), waits for the process to exit, then captures one frame. The wait is capped at 15 seconds — see [Troubleshooting](#troubleshooting) for longer commands.
 
 <VcrTape src="../demos/quick-snap.svg" />
 
-### Example: documentation screenshot
+Because it is cropped and static, `snap` is the right choice for documentation figures, README images, and deterministic CI screenshots.
 
-```bash
-vcr snap "dotnet run --project .\Example\ canvas" -o canvas.svg --cols 82 --rows 16
+### Examples
+
+```powershell
+# A canvas/TUI screenshot at an explicit grid size
+vcr snap "dotnet run --project ./Example canvas" -o canvas.svg --cols 82 --rows 16
+
+# A styled, cursor-free screenshot on a transparent background
+vcr snap "Get-ChildItem" -o files.svg --theme "Dracula" --disable-cursor --transparent-background
 ```
 
-### Example: styled screenshot
+## Capture: an animated recording of the whole run
 
-```bash
-vcr snap "ls -la" -o files.svg --theme "Dracula" --disable-cursor --transparent-background
+`vcr capture` runs your command and writes an **animated SVG of the whole run** — every frame from start to finish. Unlike `snap`, it does **not** force fit-to-content, so the recording keeps the full `--cols` x `--rows` viewport (the size the command actually ran at).
+
+```powershell
+vcr capture "dotnet --version" -o ver.svg
 ```
 
-## Capture command
-
-`vcr capture` runs your command and writes an **animated SVG of the whole run** — every frame from start to finish.
-
-### Basic usage
-
-```bash
-vcr capture "npm install" -o install.svg
-```
-
-The command records frames while your shell command runs, then renders an animated SVG.
-
-Here is a capture of a command from start to finish (`vcr capture`, every frame):
+`capture` records a frame each time the screen changes and stops once the output has been quiet for 5 seconds (or after 2 minutes in total), then renders an event-driven animated SVG. That quiet period becomes the hold on the final frame.
 
 <VcrTape src="../demos/quick-capture.svg" />
 
-### Example: build process recording
+Reach for `capture` when the *process* is the point — a build streaming progress, a tool printing as it works.
 
-```bash
+### Examples
+
+```powershell
+# A build recording at a larger grid
 vcr capture "dotnet build" -o build.svg --cols 100 --rows 30
+
+# A themed, cursor-free recording
+vcr capture "git status; git log --oneline -5" -o git.svg --theme "One Dark" --disable-cursor
 ```
 
-### Example: themed recording
-
-```bash
-vcr capture "git status && git log --oneline -5" -o git.svg --theme "One Dark" --disable-cursor
-```
-
-## Common options
+## Options
 
 Both commands take the same options:
 
-| Option | Description | Example |
-|--------|-------------|---------|
-| `-o, --output` | Output file path (default: `output.svg`) | `-o demo.svg` |
-| `--theme` | Terminal color theme | `--theme "Dracula"` |
-| `--cols` | Terminal width in columns | `--cols 80` |
-| `--rows` | Terminal height in rows | `--rows 24` |
-| `--font-size` | Font size in pixels | `--font-size 18` |
-| `--disable-cursor` | Hide the cursor in output | `--disable-cursor` |
-| `--transparent-background` | Use a transparent background | `--transparent-background` |
-| `--end-buffer` | Buffer time after the last activity | `--end-buffer 500ms` |
-| `-v, --verbose` | Enable verbose logging | `-v` |
+| Option | Description |
+|--------|-------------|
+| `-o, --output` | Single output path. Any non-`.svg` extension is rewritten to `.svg`. |
+| `--theme` | Terminal color theme (the raw name is passed through as `Set Theme` and resolved later). |
+| `--cols` | Terminal width in columns (default `80`). |
+| `--rows` | Terminal height in rows (default `24`). |
+| `--font-size` | Font size in pixels (default `22`). |
+| `--disable-cursor` | Hide the cursor in the output. |
+| `--transparent-background` | Render on a transparent background. SVG supports real alpha, so this works. |
+| `--end-buffer` | Accepted, but currently has no effect. |
+| `-v, --verbose` | Enable verbose logging. |
 
-### Theme examples
+> [!NOTE]
+> An unknown `--theme` name silently falls back to `Default`. Names are case-insensitive, but spelling and spaces matter (`"One Dark"`, not `OneDark`). Run `vcr themes` to list the built-in themes. See [Apply a theme](xref:docs.how-to.themes).
 
-```bash
-# Dracula theme
-vcr snap "echo Hello" -o hello.svg --theme "Dracula"
-
-# One Dark theme with transparent background
-vcr snap "echo Hello" -o hello.svg --theme "One Dark" --transparent-background
-```
-
-Run `vcr themes` to list every available theme.
-
-## When to use each
-
-| Use case | Command | Why |
-|----------|---------|-----|
-| Final output only | `snap` | Smaller file, just the result |
-| Show the process | `capture` | Animated, shows execution |
-| Documentation images | `snap` | Clean, static images |
-| Demo recordings | `capture` | Shows real-time behavior |
-| CI/CD screenshots | `snap` | Fast, deterministic |
-
-## Snap vs capture vs tape files
+## snap vs capture vs tape files
 
 | Feature | `snap` | `capture` | Tape file |
 |---------|--------|-----------|-----------|
-| Output | Static SVG | Animated SVG | Any format |
+| Output | Static SVG | Animated SVG | SVG, PNG, GIF, MP4, WebM, frames |
+| Fit-to-content | Forced | No (full viewport) | Opt-in (`Set Size fit`) |
 | Commands | Single command | Single command | Multiple commands |
-| Typing simulation | No | No | Yes |
+| Typing simulation | No | No | Yes (`Type`) |
 | Setup required | None | None | Author a `.tape` file |
-| Best for | Quick screenshots | Quick recordings | Complex demos |
+| Best for | Doc figures, CI shots | Process recordings | Complex demos |
 
-Reach for a tape file when you need:
+Reach for a tape file when you need simulated typing, multiple commands with precise timing, `Wait`/`Sleep`/`Hide`/`Show` choreography, or a non-SVG output format. If you are new to tapes, start with [Getting started](xref:docs.tutorials.getting-started).
 
-- Simulated typing with the `Type` command
-- Multiple commands with precise timing
-- Complex workflows with `Wait`, `Sleep`, `Hide`/`Show`
-- Non-SVG output formats (GIF, MP4, WebM)
-
-If you are new to tapes, start with <xref:docs.tutorials.getting-started>.
+> [!TIP]
+> For a hand-authored static figure with the same crop behavior as `snap`, use a tape with `Set Mode static` and `Set Size fit`. See [Build static widgets](xref:docs.how-to.static-widgets).
 
 ## Troubleshooting
 
-**Output captures too early.** Wait longer after the last output with `--end-buffer`:
+**`snap` fails with "Wait command timed out".** `snap` waits at most 15 seconds for the command to exit, and no `snap` option raises that limit. For a slower command, use a tape and set `WaitTimeout`:
 
-```bash
-vcr snap "slow-command" -o output.svg --end-buffer 2s
+```tape
+Set Mode static
+Set WaitTimeout 120s
+Output "output.svg"
+Exec "slow-command"
+Wait
 ```
 
-**Terminal dimensions are wrong.** Set explicit dimensions:
+**`snap` captures too early.** The wait also ends as soon as any line on screen ends with `>` (it is matched as a shell prompt). If your command prints such a line before it finishes, use the tape above with an explicit `Wait /pattern/` for text that marks the end.
 
-```bash
+**`capture` stops before the command finishes.** `capture` ends when the output has been quiet for 5 seconds. For a command with longer silences, use a tape and raise `InactivityTimeout` — see [Tune capture timing](xref:docs.how-to.timing).
+
+**Terminal dimensions are wrong.** Set them explicitly:
+
+```powershell
 vcr snap "command" -o output.svg --cols 100 --rows 30
 ```
 
-**The command fails silently.** Add verbose logging to see what is happening:
+**The command seems to do nothing.** Add verbose logging to see what is happening:
 
-```bash
+```powershell
 vcr snap "command" -o output.svg -v
 ```
 
-## Related
+## See also
 
-- <xref:docs.reference.cli-commands> — the full CLI command and option reference
-- <xref:docs.tutorials.getting-started> — record your first tape file
+- [CLI commands reference](xref:docs.reference.cli-commands) — every verb and option in full
+- [Take screenshots mid-recording](xref:docs.how-to.screenshots) — `Screenshot` inside a tape
+- [Build static widgets](xref:docs.how-to.static-widgets) — `Mode static` + `Size fit` from a tape

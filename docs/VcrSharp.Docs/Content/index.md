@@ -29,10 +29,32 @@ dotnet tool install --global vcr
 - **Record interactively** — drive a real shell and let `vcr record` author the `.tape` for you from your keystrokes.
 - **Share settings via presets** — hoist common configuration into a `vcr.toml` and pull it into tapes with `Use`.
 
-## Getting Started
+## Where to go next
 
-Ready to create your first terminal recording? Start here:
+The documentation is organized into four areas — start where it fits your goal.
 
-- **[Getting Started Tutorial](xref:docs.tutorials.getting-started)** — create your first recording in five minutes.
-- **[Tape syntax reference](xref:docs.reference.tape-syntax)** — every command you can put in a `.tape` file.
-- **[CLI commands reference](xref:docs.reference.cli-commands)** — the full set of `vcr` verbs and options.
+### Tutorials — learn by doing
+
+- [Getting started](xref:docs.tutorials.getting-started) — create your first recording in five minutes.
+- [Build a typing demo](xref:docs.tutorials.typing-demo) — script keystrokes and pace the typing.
+- [Capture real command output with Exec](xref:docs.tutorials.exec-commands) — record what a real command prints.
+- [Build a doc widget](xref:docs.tutorials.build-a-doc-widget) — capture a real command's output as an embeddable SVG.
+- [Record and replay a session](xref:docs.tutorials.record-and-replay) — author a tape by typing in a live shell.
+
+### How-to guides — solve a specific task
+
+- [Render static widgets](xref:docs.how-to.static-widgets) — emit a single settled frame with `Mode static`.
+- [Choose a theme](xref:docs.how-to.themes) — apply one of the built-in color schemes.
+- [Output multiple formats](xref:docs.how-to.multiple-formats) — render one tape to several targets at once.
+- [Get transparent backgrounds](xref:docs.how-to.transparency) — produce real alpha with SVG, PNG, and WebM.
+
+### Explanation — understand how it works
+
+- [The browserless engine](xref:docs.explanation.browserless-engine) — why there is no browser, and what runs instead.
+- [How capture finishes](xref:docs.explanation.capture-finishes) — how VCR# decides a recording is done.
+
+### Reference — look up the details
+
+- [Tape syntax](xref:docs.reference.tape-syntax) — every command you can put in a `.tape` file.
+- [Configuration options](xref:docs.reference.configuration-options) — every `Set` setting and its default.
+- [CLI commands](xref:docs.reference.cli-commands) — the full set of `vcr` verbs and options.

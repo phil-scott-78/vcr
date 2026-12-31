@@ -1,82 +1,154 @@
 ---
-title: "How to Use Keyboard Shortcuts and Special Keys"
-description: "Master keyboard input simulation including modifier keys, arrow keys, and special keys"
+title: "Use Keyboard Shortcuts and Special Keys"
+description: "Drive a shell or TUI with special keys, repeat counts, and modifier chords"
 uid: "docs.how-to.keyboard-input"
 order: 2700
 ---
 
 ## Overview
 
-Simulate keyboard input including typing, special keys, arrow keys, and keyboard shortcuts. VCR# writes the standard raw terminal byte sequence for every key and modifier chord, so input reaches your shell or TUI exactly as if you had typed it.
+Beyond plain `Type`, VCR# can press named keys, repeat them, and send modifier chords. Every key and chord is written as the standard raw terminal byte sequence, so input reaches your shell or TUI exactly as if you had typed it.
 
-For the complete grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
+This guide covers special keys, trailing repeat counts, the `@speed` modifier on repeats, modifier chords, and driving a TUI selection with arrows and `Enter`. For the complete grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
 
-## Basic Typing
+## Special keys
 
-Simulate character-by-character typing:
+Press a named key on its own line:
 
 ```tape
-Type "echo 'Hello World'"
-```
-
-## Special Keys
-
-**Common keys:**
-```tape
-Enter           # Press Enter/Return
-Backspace       # Delete previous character
-Tab             # Tab key
-Escape          # Escape key
+Enter           # Enter / Return
+Backspace       # Delete the previous character
+Tab             # Tab
+Escape          # Escape
 Space           # Space bar
-```
-
-**Arrow keys (with optional repeat count):**
-```tape
-Up              # Move up one line
-Down 5          # Press Down 5 times
-Left 10         # Move left 10 characters
-Right           # Move right one character
-Down@100ms 3    # Press Down 3 times with 100ms delay between presses
-```
-
-**Navigation keys:**
-```tape
-PageUp          # Page up
-PageDown        # Page down
-Home            # Move to start of line
-End             # Move to end of line
-Delete          # Delete character at cursor
+Delete          # Delete the character at the cursor
 Insert          # Toggle insert mode
 ```
 
-## Keyboard Shortcuts
+Navigation keys work the same way:
 
-Combine modifier keys with other keys:
-
-**Common Ctrl combinations:**
 ```tape
-Ctrl+C          # Interrupt/cancel
-Ctrl+D          # EOF/exit
-Ctrl+Z          # Suspend
+Up              # Cursor up one line
+Down            # Cursor down one line
+Left            # Cursor left one character
+Right           # Cursor right one character
+Home            # Start of line
+End             # End of line
+PageUp          # Page up
+PageDown        # Page down
+```
+
+## Repeat counts
+
+Add a trailing integer to press a key several times in a row instead of repeating the line:
+
+```tape
+Backspace 5     # Press Backspace 5 times
+Down 3          # Press Down 3 times
+Left 10         # Move left 10 characters
+```
+
+### @speed paces only the gap between repeats
+
+A key accepts an `@speed` modifier, but it paces only the delay *between* repeated presses. With a count of `1` it has no effect, and there is never a delay before the first press:
+
+```tape
+Down@100ms 3    # Press Down, wait 100ms, press, wait 100ms, press
+Down@100ms      # Identical to plain `Down` — count is 1, so @speed does nothing
+```
+
+> [!NOTE]
+> Write the unit on `@speed`. A bare number means seconds (`Down@0.5` is 500ms, `Down@2` is 2 seconds), and a decimal needs a leading digit — `Down@.5` is a parse error. See [duration parsing](xref:docs.reference.duration-parsing).
+
+Slowing the gap between presses lets a selection visibly walk down a menu instead of jumping. Without `@speed`, repeats are spaced by the session's `TypingSpeed`.
+
+`@speed` comes from `Type`, where it sets the per-character delay. This demo shows it there (`Type@180ms` against the default cadence); on a special key the same modifier spaces the repeats:
+
+<VcrTape src="../demos/typing-speed.svg" />
+
+## Modifier chords
+
+Combine `Ctrl`, `Alt`, and `Shift` (in any order) with a final letter or special key:
+
+```tape
+Ctrl+C          # Interrupt / cancel
+Ctrl+D          # EOF / exit
 Ctrl+L          # Clear screen
 Ctrl+A          # Jump to line start
 Ctrl+E          # Jump to line end
-Ctrl+W          # Delete word
+Ctrl+W          # Delete the previous word
 Ctrl+U          # Delete to line start
-```
-
-**Other modifiers:**
-```tape
-Alt+Backspace   # Delete previous word
+Alt+Backspace   # Delete the previous word
 Shift+Tab       # Reverse tab
-Ctrl+Alt+Delete # Multiple modifiers
+Ctrl+Alt+Shift+Tab
 ```
 
-Chords can stack any combination of `Ctrl`, `Alt`, and `Shift` in any order, ending in a special key or letter (for example `Ctrl+Alt+Shift+Tab`). Each chord is emitted as the terminal escape sequence the application expects — `Ctrl+Right`, for instance, sends `ESC[1;5C`.
+Each chord is emitted as the terminal escape sequence the application expects — `Ctrl+Right`, for example, sends `ESC[1;5C`.
 
-## String Quoting
+> [!IMPORTANT]
+> Modifier chords take **no** `@speed` modifier and **no** repeat count. They are a single press. To send `Ctrl+C` twice, write the line twice; to pace presses, put a `Sleep` between them.
 
-### Double quotes support escape sequences:
+<VcrTape src="../demos/keyboard-modifiers.svg" />
+
+### Interrupt a running command with Ctrl+C
+
+`Ctrl+C` interrupts the foreground process, just as it would at a real terminal:
+
+```tape
+Type "ping 127.0.0.1"
+Enter
+Sleep 4s
+Ctrl+C          # Stop the ping
+Wait            # Wait for the shell prompt to come back
+```
+
+## Drive a TUI selection with arrows and Enter
+
+Most interactive prompts respond to arrow keys to move a selection and `Enter` to confirm. Launch the app with [`Exec`](xref:docs.tutorials.exec-commands), [`Wait`](xref:docs.how-to.waiting) for each prompt to appear, then move and confirm:
+
+```tape
+Exec "npm create vite@latest"
+Wait /Project name/
+Type "my-app"
+Enter
+Wait /framework/
+Down 2          # Move the selection down to React
+Enter
+Wait /variant/
+Down 1          # Move down to TypeScript
+Enter
+Wait            # In an Exec tape, a bare Wait returns when the process exits
+```
+
+Here two `Down` presses and an `Enter` drive a real selection prompt:
+
+<VcrTape src="../demos/prompt-nav.svg" />
+
+Because each key needs the app to redraw before the next one lands, lean on `Wait` between prompts. VCR# already paces keystrokes roughly 24ms apart, but a busy TUI can need more — add a short `Sleep` between a move and a confirm if the selection lags:
+
+```tape
+Down            # Move the selection
+Sleep 100ms     # Give the TUI time to redraw
+Enter           # Confirm
+```
+
+Plain shell line editing follows the same pattern — move the cursor with arrows, then edit in place:
+
+```tape
+Type "echo 'Helo, World!'"
+Sleep 300ms
+Left 9          # Move back to the typo
+Backspace       # Delete the stray 'o'
+Type "lo"       # Type 'lo' to make 'Hello'
+Enter
+Wait
+```
+
+<VcrTape src="../demos/typing-edits.svg" />
+
+## String quoting
+
+Double quotes support escape sequences:
 
 ```tape
 Type "First line\nSecond line"        # \n = newline
@@ -85,113 +157,33 @@ Type "Quote: \"Hello\""               # \" = literal quote
 Type "Backslash: \\"                  # \\ = literal backslash
 ```
 
-### Single quotes and backticks are literal:
+Single quotes and backticks are literal:
 
 ```tape
-Type 'No escape sequences: \n \t'     # Types literally
-Type `Also literal: \n`               # Types literally
+Type 'No escape sequences: \n \t'     # Typed literally
+Type `Also literal: \n`               # Typed literally
 ```
 
-### For Windows paths, use single quotes or escape backslashes:
+For Windows paths, use single quotes or escape the backslashes:
 
 ```tape
 Type 'C:\Users\Alice\Documents'       # Single quotes: literal
-Type "C:\\Users\\Alice\\Documents"    # Double quotes: escape backslashes
+Type "C:\\Users\\Alice\\Documents"    # Double quotes: escaped
 ```
-
-## Custom Typing Speed
-
-### To override typing speed for one Type command:
-
-```tape
-Set TypingSpeed 50ms                  # Slightly faster than the 60ms default
-
-Type "Normal speed text"
-Enter
-
-Type@10ms "Fast typing here"          # Override: type very fast
-Enter
-
-Type@200ms "Slow deliberate typing"   # Override: type slowly
-Enter
-```
-
-**Use slow typing for emphasis:**
-```tape
-Type "# Watch this carefully:"
-Enter
-Sleep 1s
-Type@150ms "rm -rf /tmp/old-files"   # Slow typing draws attention
-Sleep 500ms
-Enter
-Wait
-```
-
-## Examples
-
-**Navigate an interactive TUI:**
-```tape
-Exec "npm create vite@latest"
-Wait /Project name/
-Type "my-app"
-Enter
-Wait /framework/
-Down 2          # Navigate to React
-Enter
-Wait /variant/
-Down 1          # Navigate to TypeScript
-Enter
-Wait
-```
-
-**Edit a command with cursor movement:**
-```tape
-Type "echo 'Helo, World!'"
-Sleep 300ms
-Left 9          # Move cursor back to the typo
-Backspace       # Delete 'o'
-Type "lo"       # Type 'lo' to make 'Hello'
-Enter
-Wait
-```
-
-**Use keyboard shortcuts:**
-```tape
-Type "ping 127.0.0.1"
-Enter
-Sleep 4s
-Ctrl+C          # Interrupt the ping
-Wait
-```
-
-<VcrTape src="../demos/keyboard-modifiers.svg" />
 
 ## Troubleshooting
 
-Key encoding is deterministic: every key and modifier chord is written as the standard terminal byte sequence (for example `Backspace` sends the usual delete byte, and `Ctrl+Right` sends `ESC[1;5C`). You do not need to substitute alternate keys to coax a particular code out of the terminal.
+**A TUI ignores a key.** The application may not have finished redrawing. Add a brief `Sleep`, or a `Wait /pattern/` for text the redraw produces, before the next key.
 
-**If a TUI doesn't react to a key:**
-The application may not have finished redrawing. VCR# already paces keys roughly 24ms apart, but a busy or slow TUI can need more time between presses. Add a brief `Sleep`, or `Wait` for the screen to update, before the next key:
+**Arrow keys do nothing in a TUI.** Make sure the app has fully started before sending arrows — `Wait` for its prompt or menu first, so the keys land in the running app rather than the shell.
 
-```tape
-Down            # Move the selection
-Sleep 100ms     # Give the TUI time to redraw
-Enter           # Confirm
-```
+**Special characters look wrong.** A backslash in a double-quoted string starts an escape. Escape it (`\\`) or switch to single quotes — see [String quoting](#string-quoting) above.
 
-**If arrow keys don't work in TUI applications:**
-Make sure the application has fully started before sending arrow keys. Use `Wait` to block until its prompt or menu appears:
+**A chord fails to parse.** Modifier chords take no repeat count or `@speed` (`Ctrl+C 2` is an error). Write the line twice.
 
-```tape
-Exec "npm create vite@latest"
-Wait /Project name/   # Wait for the prompt
-Down 2                # Now arrow keys land in the running app
-```
+## See also
 
-**If special characters don't appear correctly:**
-Use escape sequences in double quotes or switch to single quotes:
-
-```tape
-Type "Path: C:\\Windows\\System32"    # Escaped backslashes
-Type 'Path: C:\Windows\System32'      # Or single quotes
-```
+- [Type a Command Demo](xref:docs.tutorials.typing-demo)
+- [Tape Syntax Reference](xref:docs.reference.tape-syntax)
+- [Wait for Output](xref:docs.how-to.waiting)
+- [Duration Parsing](xref:docs.reference.duration-parsing)

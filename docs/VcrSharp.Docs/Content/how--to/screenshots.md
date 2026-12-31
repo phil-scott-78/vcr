@@ -1,34 +1,38 @@
 ---
-title: "How to Capture Screenshots"
-description: "Capture specific frames during a recording as standalone PNG or SVG images."
+title: "Capture Screenshots"
+description: "Grab a specific frame mid-recording as a standalone PNG or SVG image."
 uid: "docs.how-to.screenshots"
 order: 2100
 ---
 
 ## Overview
 
-Capture a specific frame as a standalone image while a tape records. A `Screenshot`
-command grabs whatever the terminal grid holds at that point and writes it to disk.
-The rest of your recording continues normally.
+Use `Screenshot` to capture a single frame mid-recording as a standalone image while a
+tape plays. The command grabs whatever the terminal grid holds at that point and writes
+it to disk; the rest of your recording continues normally to its own `Output` target.
 
 > [!TIP]
-> SVG screenshots need no external tooling — no FFmpeg, no monospace font. Prefer
-> `.svg` for anything you embed in docs or a README. PNG screenshots are raster and
-> render with an installed monospace font.
+> If you want one still image of a command's *final* state — not a frame plucked from the
+> middle of a run — reach for static-mode SVG widgets instead. See
+> [Build static SVG widgets](xref:docs.how-to.static-widgets).
 
-## Basic Screenshot Capture
+## Basic screenshot capture
 
 ```tape
 Screenshot "filename.svg"
 ```
 
-Two formats are supported, auto-detected from the file extension:
+The format is auto-detected from the file extension:
 
-- **`.svg`** — vector, lightweight, text-selectable, scales crisply. Drawn directly
-  by VCR#'s SVG renderer (no font or FFmpeg required).
-- **`.png`** — raster, pixel-perfect. Rendered in-process; needs a monospace font.
+- **`.svg`** — vector, lightweight, text-selectable, scales crisply. Drawn directly by
+  VCR#'s SVG renderer, so it needs no FFmpeg and no installed font. Prefer it for anything
+  you embed in docs or a README.
+- **`.png`** — raster, pixel-perfect. Rendered in-process with an installed monospace
+  font (no FFmpeg).
 
-Any extension other than `.svg` is treated as PNG.
+Those are the only two formats. Any other extension (`.jpg`, `.gif`, none) stops the
+recording with "Recording can screenshot to .svg or .png". Quote the path, as the examples
+here do: an unquoted path containing a hyphen (`Screenshot 01-status.svg`) does not parse.
 
 ### Example
 
@@ -38,128 +42,89 @@ Output "demo.svg"
 Type "docker ps"
 Enter
 Wait
-Screenshot "containers.svg"    # Capture the current state
+Screenshot "containers.svg"    # capture the current state
 ```
 
-## Timing Your Screenshots
+## Timing your screenshots
 
-A `Screenshot` captures the grid at the exact moment it runs, so place it after the
-output you want has appeared.
+A `Screenshot` captures the grid at the exact moment it runs, so place it after the output
+you want has appeared.
 
-**Capture after a fixed pause** using `Sleep`:
-
-```tape
-Type "ls -la"
-Enter
-Wait
-Sleep 500ms                     # Let output settle
-Screenshot "files.svg"
-```
-
-**Capture when specific output appears** using `Wait`:
+**Capture when specific output appears** with `Wait`:
 
 ```tape
 Type "npm test"
 Enter
-Wait /tests passed/             # Block until this matches
+Wait /tests passed/             # block until this matches
 Screenshot "test-results.svg"
 ```
 
-A bare `Wait` (no pattern) blocks until output stops changing — handy right before a
-screenshot when you don't have a reliable string to match.
+**Capture when the command has finished** with a bare `Wait` (no pattern). In a typed
+session this blocks until the shell prompt comes back — handy when you don't have a
+reliable string to match. It is not an inactivity wait: it fails the recording if the
+prompt has not returned within `WaitTimeout` (15s by default).
 
-### Static SVG screenshot
+```tape
+Type "dotnet --list-sdks"
+Enter
+Wait                            # block until the shell prompt returns
+Screenshot "sdks.svg"
+```
 
 This is a real SVG screenshot captured mid-recording with
-`Screenshot "screenshot-svg.svg"`. The text is selectable and the image stays crisp at
-any size:
+`Screenshot "screenshot-svg.svg"`. The text is selectable and the image stays crisp at any
+size:
 
 <VcrTape src="../demos/screenshot-svg.svg" />
 
-## Capturing a clean frame after an `Exec` command
+## Catch settled output after an `Exec` command
 
-`Exec` runs your command as the shell's foreground process and VCR# waits for its
-output to settle before the recording ends. The screen is **not** cleared out from
-under you — but a plain `Screenshot` placed too early can still fire before the command
-has finished drawing. Make sure the output is settled first.
+`Exec` launches your command as the shell's hidden foreground process when the recording
+starts — it is not a step that finishes before the next line runs. A `Screenshot` on the
+line after `Exec` therefore fires immediately, usually before the command has drawn
+anything. Give the screenshot something to wait for, and give it a different file name
+from the tape's `Output` (the `Output` is written last and would overwrite it).
 
-**Option 1 — `Wait`, then `Screenshot`:**
+**Option 1 — `Wait`, then `Screenshot`.** In an `Exec` tape a bare `Wait` returns when the
+command's process exits (within `WaitTimeout`, 15s by default). For an app that stays
+running, wait for text it draws instead (`Wait /Total/`):
 
 ```tape
-Output "table.svg"
+Output "table-recording.svg"
 Exec "my-tui --render-table"
-Wait                            # Block until output settles
+Wait                            # block until the command exits
 Screenshot "table.svg"
 ```
 
 **Option 2 — make `Screenshot` settle automatically** with
-`Set ScreenshotWaitForInactivity`:
+`Set ScreenshotWaitForInactivity true`. Every `Screenshot` then waits for the grid to stop
+changing before it captures:
 
 ```tape
-Output "table.svg"
+Output "table-recording.svg"
 Set ScreenshotWaitForInactivity true     # wait for the grid to stop changing
 Exec "my-tui --render-table"
 Screenshot "table.svg"
 ```
 
-By default `Screenshot` waits up to 500ms of inactivity; tune it with
-`Set ScreenshotInactivityTimeout`:
+By default the grid must be unchanged for 500ms; tune that window with
+`Set ScreenshotInactivityTimeout` (write the unit — see
+[Duration parsing](xref:docs.reference.duration-parsing)):
 
 ```tape
 Set ScreenshotWaitForInactivity true
-Set ScreenshotInactivityTimeout 1s
+Set ScreenshotInactivityTimeout 1s       # require 1s of inactivity
 ```
 
-**Option 3 — emit a single settled frame with `Set Mode static`.** This is the cleanest
-choice when you don't want an animation at all, just one still image of the final state:
+> [!NOTE]
+> The quiet window starts counting as soon as the `Screenshot` runs, so a command that takes
+> longer than the window to print its *first* output (`dotnet run`, for example) is captured
+> as a blank screen. Raise `ScreenshotInactivityTimeout` past the startup time, or use
+> Option 1 with a pattern.
 
-```tape
-Set Mode static               # run Exec, settle, emit one static frame
-Output "table.svg"            # every Output must be .svg or .png
-Exec "my-tui --render-table"
-```
+## Multiple screenshots in one recording
 
-`Set Mode static` skips the animation/frame-capture loop entirely and writes exactly one
-settled frame per `Output`, with no command echo. Every `Output` in a static-mode tape
-must be `.svg` or `.png`.
-
-## Static SVG widgets for embedding
-
-For an SVG widget embedded in a docs site or README, combine the static-mode and SVG
-sizing settings:
-
-```tape
-Set Mode static              # one clean static frame
-Set Size fit                 # crop to content — no need to guess Cols/Rows
-Set Theme "Dracula"
-Output "widget.svg"
-Exec "my-tui --render-table"
-```
-
-Here is a static widget rendered with `Set Mode static` + `Set Size fit` — one settled
-frame, cropped to its content:
-
-<VcrTape src="../demos/static-widget.svg" />
-
-- **`Set Size fit`** crops the SVG to the measured content extent. Over-provision `Rows`
-  (and `Cols`) and let the renderer size the output to whatever the command actually
-  drew — no trailing blank rows or right-side blank columns.
-- **`SvgIntrinsicSize`** (on by default) puts explicit `width`/`height` on the root
-  `<svg>`, so an `<img>` embed gets a stable intrinsic size.
-- **`SvgMetadata`** (on by default) adds `data-cols` / `data-rows` / `data-font-size`
-  (and cell-size / padding) to the root `<svg>`, so a consumer can compute exact display
-  size without parsing the `viewBox`.
-
-If you instead want an **animated** widget that mostly shows a static end state, add
-`Set Loop false` so the reveal plays once and holds the final frame instead of flashing
-empty → content on every loop.
-
-See the [configuration options reference](xref:docs.reference.configuration-options) for
-the full list of SVG and sizing settings.
-
-## Multiple screenshots
-
-Capture different stages of a workflow in one recording:
+Capture different stages of a workflow without recording it more than once:
 
 ```tape
 Output "tutorial.svg"
@@ -180,17 +145,16 @@ Wait
 Screenshot "03-commit.svg"
 ```
 
-## Screenshots with Hide/Show
+## Keep setup out of the shot with `Hide` / `Show`
 
-Use `Hide` / `Show` to keep setup out of the recording while still capturing a clean
+Wrap setup in `Hide` / `Show` to keep it out of the recording while still capturing a clean
 screenshot. Commands keep running while hidden — only frame capture pauses:
 
 ```tape
 Output "demo.svg"
 
 Hide
-# Setup runs but isn't recorded
-Type "cd project"
+Type "cd project"               # setup runs but isn't recorded
 Enter
 Wait
 Type "clear"
@@ -198,64 +162,33 @@ Enter
 Wait
 Show
 
-# Now recording
 Type "npm test"
 Enter
 Wait
-Screenshot "results.svg"        # Captured; the setup wasn't recorded
+Screenshot "results.svg"        # captured; the setup wasn't recorded
 ```
 
-## Step-by-step guide example
-
-Capture each stage of a workflow as its own image:
-
-```tape
-Output "tutorial.svg"
-
-# Step 1
-Type "npm install"
-Enter
-Wait
-Screenshot "step-1-install.svg"
-
-# Step 2
-Type "npm test"
-Enter
-Wait
-Screenshot "step-2-test.svg"
-
-# Step 3
-Type "npm start"
-Enter
-Wait /Server listening/
-Screenshot "step-3-running.svg"
-```
+See [Hide setup commands](xref:docs.how-to.hide-setup) for more on `Hide` / `Show`.
 
 ## Troubleshooting
 
-**Screenshot captures mid-animation or partial output.**
-Add `Sleep 500ms` before the `Screenshot`, or set `Set ScreenshotWaitForInactivity true`
-to wait for the grid to settle automatically.
+**Screenshot is blank, partial, or mid-animation.**
+The `Screenshot` ran before the output was complete. Put a `Wait /pattern/` for text that
+marks the finished state before it, or set `Set ScreenshotWaitForInactivity true` to wait
+for the grid to stop changing. Both are shown in the `Exec` section above.
 
-**Screenshot after an `Exec` command looks incomplete.**
-The command's output hadn't settled yet. Add a bare `Wait` before the `Screenshot`, set
-`Set ScreenshotWaitForInactivity true`, or switch to `Set Mode static` to emit a single
-settled frame.
-
-**Screenshot shows the wrong content.**
-Make sure the preceding `Wait` (or `Wait /pattern/`) completed before the `Screenshot`
-runs.
+**The screenshot is an animation, not a still.**
+It has the same path as the tape's `Output`, which is written last and overwrote it. Use
+different file names.
 
 **Screenshot file is not created.**
-- Verify the parent directory exists.
-- Use an absolute path instead of a relative one.
-- Check write permissions for the output directory.
+The recording stops with an error if the extension is not `.svg` or `.png`. A missing
+parent directory is not the cause — VCR# creates it. A relative path is resolved against
+the directory you run `vcr` from, not the tape's directory.
 
 ## See also
 
-- [Quick capture from the command line](xref:docs.how-to.quick-capture) — `vcr snap`
-  and `vcr capture` produce SVG screenshots with no tape file.
-- [Tape syntax reference](xref:docs.reference.tape-syntax) — the full `Screenshot`,
-  `Wait`, and `Exec` grammar.
-- [Configuration options reference](xref:docs.reference.configuration-options) — every
-  `Set` setting, including `Mode`, `Size`, and the SVG options.
+- [Build static SVG widgets](xref:docs.how-to.static-widgets) — `Set Mode static` with
+  `Set Size fit` for one settled frame cropped to its content.
+- [Hide setup commands](xref:docs.how-to.hide-setup) — keep `cd`, `clear`, and other setup
+  out of the recorded frames.

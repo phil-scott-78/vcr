@@ -69,19 +69,18 @@ into tape commands:
 - Runs of printable characters become a single `Type "..."`.
 - Recognized control bytes and escape sequences become the matching `Key` or modifier command —
   `Enter`, `Up`, `Ctrl+C`, `Shift+Tab`, and so on. Identical consecutive keys are grouped (`Up 3`).
-- Gaps between keystrokes become `Sleep` commands.
+- Pauses between keystrokes (about a third of a second or longer) become `Sleep` commands.
 - The `exit` (or `Ctrl+D`) you used to end the session is recognized and dropped.
 
 The converter is a pure function over the `InputEvent` stream, with no knowledge of which shell produced
 the keystrokes — which is what keeps the whole feature shell-agnostic.
 
-<VcrTape src="../demos/typing-edits.svg" />
-
 ### Timing comes from real pauses
 
 Because every captured keystroke carries a timestamp, the `Sleep` commands reflect how long you actually
 paused — a two-second pause to read output becomes `Sleep 2s`, a quick double-tap of the arrow key stays
-gapless. This is more faithful than inserting a fixed delay between keystrokes, and it is why a recorded
+gapless. Very long pauses are capped at ten seconds, and the pause just before the final `exit` is dropped
+along with it. This is more faithful than inserting a fixed delay between keystrokes, and it is why a recorded
 tape replays at roughly the pace you performed it.
 
 ### Modifiers and special keys
@@ -89,8 +88,6 @@ tape replays at roughly the pace you performed it.
 Modifier chords come straight from their byte forms: `Ctrl+C` from `0x03`, `Shift+Tab` from `ESC [ Z`,
 `Alt+Enter` from an `ESC`-prefixed sequence. The converter maps these to the same chord syntax you would
 write by hand, so a recorded tape reads like one you authored.
-
-<VcrTape src="../demos/keyboard-modifiers.svg" />
 
 ## What this means in practice
 
@@ -104,3 +101,8 @@ write by hand, so a recorded tape reads like one you authored.
   session.
 - A recorded tape is a starting point. Because it captures exactly what you did — including typos and
   pauses — you will usually edit it afterward, which is exactly what tape files are good at.
+
+## See also
+
+- [Record a session interactively](xref:docs.how-to.record-interactively) — the step-by-step `vcr record` workflow.
+- [Record and replay a session](xref:docs.tutorials.record-and-replay) — a guided tutorial that records a live shell, then renders the captured tape.

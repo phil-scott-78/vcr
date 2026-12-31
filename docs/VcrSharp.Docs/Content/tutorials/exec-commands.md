@@ -1,206 +1,189 @@
 ---
 title: "Capture Real Command Output with Exec"
-description: "Learn how to record actual command execution and output using the Exec command"
+description: "Record a real command's actual output with Exec instead of simulating typed input."
 uid: "docs.tutorials.exec-commands"
 order: 1250
 ---
 
-In this tutorial, you'll record a real git workflow showing actual command output. Unlike the typing demo tutorial where
-we simulated typing, here you'll execute actual commands and capture their real output.
+In this tutorial you'll record the *real* output of commands you actually run, rather than the simulated keystrokes
+you used in the typing demo. With `Exec`, VCR# launches your command as the shell's foreground process and captures
+exactly what it prints — perfect for accurate documentation, demos, and tutorials that show real tool behavior.
 
-Your finished recording will show:
+By the end you'll be able to:
 
-1. Checking git status
-2. Creating a new file
-3. Staging and committing the changes
-4. Viewing the commit log
+1. Capture a single real command and its output with `Exec`
+2. Recognize how `Exec` changes the way VCR# launches the shell
+3. Run several commands in one recording
+4. Hold the recording until the output you care about has appeared, using `Wait`
 
-This is perfect for creating accurate documentation, demos, and tutorials showing real tool behavior. This tutorial
-takes about 20 minutes.
+This tutorial takes about 15 minutes.
 
 ## Prerequisites
 
-You should complete the [Typing Demo tutorial](typing-demo) first to understand basic VCR# concepts.
+You should complete the [Typing Demo tutorial](xref:docs.tutorials.typing-demo) first to understand basic VCR# concepts
+and the difference between simulated typing and real execution.
 
 You'll also need:
 
-- Git installed and configured
-- A test repository (we'll create one)
-- About 20 minutes
+- The .NET SDK installed (so `dotnet --version` and `dotnet build` work), or substitute commands you have on hand
+- A folder that contains a .NET project to build. If you don't have one handy, create a throwaway project and work
+  inside it:
 
-## Step 1: Create a Test Repository
+  ```powershell
+  dotnet new console -o ExecDemo
+  cd ExecDemo
+  ```
 
-First, let's create a test git repository to work with:
+- About 15 minutes
 
-```bash
-mkdir vcr-git-demo
-cd vcr-git-demo
-git init
-git config user.name "Demo User"
-git config user.email "demo@example.com"
-```
+Create the tape file and run `vcr` from inside that project folder, so `dotnet build` finds the project.
 
-Create a tape file called `git-workflow.tape`:
+## Step 1: Capture one real command
+
+Create a tape file called `exec-demo.tape`:
 
 ```tape
-Output git-workflow.gif
+Output "exec-demo.svg"
 
-Set Cols 100
-Set Rows 30
 Set Theme "Dracula"
-Set Shell "bash"
+Set Cols 80
+Set Rows 12
+
+Exec "dotnet --version"
 ```
 
-We're ready to record real commands.
+> [!NOTE]
+> The output path is quoted because it contains a hyphen. An unquoted path may only contain letters, digits, `_`,
+> `.`, `/`, and `\`.
 
-## Step 2: Execute Your First Real Command
+Record it:
 
-Add this line to `git-workflow.tape`:
-
-```tape
-Exec "git status"
-Sleep 1s
+```powershell
+vcr exec-demo.tape
 ```
 
-Run the recording:
-
-```bash
-vcr git-workflow.tape
-```
-
-Open the GIF. Notice something different from the typing demo: nothing is "typed" — the real `git status` output from
-your repository simply appears.
-
-Unlike `Type`, which simulates keystrokes, `Exec` runs a real program and captures its actual output. The `Exec`
-command runs as the shell's foreground process — the launch line itself is never echoed, so you only see the
-program's real output. When a tape has several `Exec` commands, VCR# joins them and runs them in sequence. After the
-output stops changing, VCR# waits for it to settle (controlled by `InactivityTimeout`) before ending the recording.
-Here's a simple example using `dotnet --version`:
+Open `exec-demo.svg`. Notice what's *missing*: nothing is typed. The command line `dotnet --version` never appears —
+only its real output, the installed SDK version, shows up.
 
 <VcrTape src="../demos/exec-real-command.svg" />
 
-## Step 3: Chain Multiple Commands
+That's the defining behavior of `Exec`: it runs an actual program and records its actual output, with **no command
+echo**. The launch line is never shown.
 
-Update your tape file to create and commit a file:
+Notice also that the tape has no `Sleep` at the end. After the last tape command, VCR# waits for the output to go
+quiet before it writes the file, so the finished output is always in the recording.
 
-```tape
-Output git-workflow.gif
+## Step 2: How Exec differs from Type
 
-Set Cols 100
-Set Rows 30
-Set Theme "Dracula"
-Set Shell "bash"
+In the typing demo, `Type "..."` simulated a person pressing keys, and the typed text was visible because that *was*
+the demo. `Exec` is the opposite — the command is machinery, not part of the picture, so VCR# hides it:
 
-Exec "git status"
-Sleep 500ms
+| | `Type "dotnet --version"` + `Enter` | `Exec "dotnet --version"` |
+|---|---|---|
+| Command line on screen | Yes, typed character by character | No, never echoed |
+| What you see | The typing, then the output | Only the output |
+| Use it when | The command *is* the demo | The output is the demo |
 
-Exec "echo 'Hello from VCR#' > README.md"
-Sleep 500ms
+The presence of any `Exec` changes how VCR# launches the shell: instead of an interactive prompt that your tape types
+into, the shell is started with your command as its hidden foreground process, and it exits when the command does.
+Any `Type` or key commands later in the tape go to that running program.
 
-Exec "git add README.md"
-Sleep 500ms
+> [!TIP]
+> Don't mix paradigms by accident. If you want a visible typed command line, use `Type` + `Enter` and add **no**
+> `Exec`. If you want only real output, use `Exec`.
 
-Exec "git commit -m 'Add README'"
-Sleep 500ms
+## Step 3: Run several commands
 
-Exec "git log --oneline -n 1"
-Sleep 2s
-```
-
-Run the recording again:
-
-```bash
-vcr git-workflow.tape
-```
-
-Watch the GIF. The commands run in order within the shell — the file is created, staged, committed, and the commit
-appears in the log — while VCR# records the real output. The `Sleep` commands between them pace the *recording*, holding
-each result on screen long enough for viewers to read it.
-
-Because the `Exec` commands run as the shell's foreground process in sequence rather than being typed one at a time,
-the `Sleep` durations control the recording timeline, not the commands themselves. If you need to hold the recording
-until specific output appears, use a `Wait /pattern/` command (covered next) instead of guessing with `Sleep`. For
-more on waiting strategies, see [How to wait for output](xref:docs.how-to.waiting).
-
-## Step 4: Wait for Specific Output
-
-Sometimes you want to wait for specific text to appear before continuing. Let's add a `Wait` command:
+A tape can have more than one `Exec`. Update `exec-demo.tape`:
 
 ```tape
-Output git-workflow.gif
+Output "exec-demo.svg"
 
-Set Cols 100
-Set Rows 30
 Set Theme "Dracula"
-Set Shell "bash"
+Set Cols 100
+Set Rows 18
 
-Exec "git status"
-Sleep 500ms
-
-Exec "echo 'Hello from VCR#' > README.md"
-Sleep 500ms
-
-Exec "git add README.md"
-Sleep 500ms
-
-Exec "git commit -m 'Add README'"
-Wait /Add README/
-Sleep 500ms
-
-Exec "git log --oneline -n 1"
-Sleep 2s
+Exec "dotnet --version"
+Exec "dotnet build"
 ```
 
-Notice the `Wait /Add README/` line. `Wait` takes a regular expression between slashes (not a quoted string), and it
-pauses the recording until that pattern appears in the terminal output. This is more reliable than a fixed `Sleep` when
-output timing varies. (Regex matching is case-sensitive, so the pattern must match the text exactly.)
+Record it again:
 
-Run the recording:
-
-```bash
-vcr git-workflow.tape
+```powershell
+vcr exec-demo.tape
 ```
 
-The recording works the same, but now it explicitly waits for the commit message to appear. This technique is useful
-when commands produce output gradually or when timing is unpredictable.
+Open the SVG: the SDK version appears, followed immediately by the build output.
 
-## Next Steps
+There is one thing to know about how this works. `Exec` lines are not run one at a time as the tape reaches them.
+VCR# joins all of them into a single command line (`dotnet --version; dotnet build`) and launches it once, when the
+recording starts. The commands run back to back in the same shell, so state carries over from one to the next — but a
+`Sleep` placed *between* two `Exec` lines does not pause between the commands. It only delays the tape commands that
+follow it.
 
-Great work! You've learned to:
+The recording below shows the shape of such a flow — several steps advancing to a final success line. So that this
+page renders the same way on every machine, it is captured from a small deterministic sample program rather than a
+live `dotnet build` (whose output and timing vary), so your own output will look different. The `Exec` mechanics are
+identical:
 
-- Execute real commands with `Exec`
-- Chain multiple commands in sequence
-- Wait for specific output with `Wait`
-- Create accurate recordings of real workflows
+<VcrTape src="../demos/exec-progress.svg" />
 
-You now know both simulated typing (from the typing demo) and real execution. For the full list of commands and their
-options, see the [tape syntax reference](xref:docs.reference.tape-syntax).
+## Step 4: Hold the recording until the output has appeared
 
-## Complete Code
+By default the recording ends once the screen has been quiet for a few seconds. A build that pauses silently for
+longer than that — while it restores packages, say — could be cut off early. `Wait` closes that gap: it holds the
+tape until a pattern appears on screen.
 
-Here's the full `git-workflow.tape` file:
+Add a `Wait` after the `Exec` lines:
 
 ```tape
-Output git-workflow.gif
+Output "exec-demo.svg"
 
-Set Cols 100
-Set Rows 30
 Set Theme "Dracula"
-Set Shell "bash"
+Set Cols 100
+Set Rows 18
 
-Exec "git status"
-Sleep 500ms
-
-Exec "echo 'Hello from VCR#' > README.md"
-Sleep 500ms
-
-Exec "git add README.md"
-Sleep 500ms
-
-Exec "git commit -m 'Add README'"
-Wait /Add README/
-Sleep 500ms
-
-Exec "git log --oneline -n 1"
-Sleep 2s
+Exec "dotnet --version"
+Exec "dotnet build"
+Wait@60s /Build succeeded/
+Sleep 1s
 ```
+
+Record it:
+
+```powershell
+vcr exec-demo.tape
+```
+
+The `Wait@60s /Build succeeded/` line holds the tape until the text `Build succeeded` is visible on screen,
+for up to 60 seconds, and then `Sleep 1s` lets the result rest before the recording finishes. Three details matter
+here:
+
+- The pattern between slashes is a .NET regular expression and is **case-sensitive**.
+- Without `@60s`, a `Wait` gives up after 15 seconds and the recording fails with a timeout error. A build can easily
+  take longer than that, which is why this tape raises the limit.
+- A `Wait` also returns as soon as the `Exec` command has exited, whether or not the pattern appeared. So a failed
+  build does not hang the recording — but it does not fail it either. Open the SVG and check that it shows what you
+  expect.
+
+For everything else `Wait` can do, see [How to wait for output](xref:docs.how-to.waiting).
+
+## Next steps
+
+You've learned to:
+
+- Capture real command output with `Exec` (no echoed launch line)
+- Recognize how `Exec` presence changes the shell launch
+- Run several `Exec` commands in one recording, knowing they launch together at the start
+- Hold a recording until the output has appeared with `Wait`
+
+You now know both simulated typing and real execution. A natural next project is to combine `Exec` with a static SVG to
+produce an embeddable documentation figure — walk through that in
+[Build a doc widget](xref:docs.tutorials.build-a-doc-widget).
+
+## See also
+
+- [Tape syntax reference](xref:docs.reference.tape-syntax) — every command and setting, including `Exec`, `Type`, and `Wait`
+- [Build a doc widget](xref:docs.tutorials.build-a-doc-widget) — turn a real command's output into a still SVG
+- [How to wait for output](xref:docs.how-to.waiting) — `Wait` patterns and timeouts in depth
+- [How capture decides a recording is finished](xref:docs.explanation.capture-finishes) — why no trailing `Sleep` is needed

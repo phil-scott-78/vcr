@@ -1,42 +1,62 @@
 ---
-title: "How to Control Timing with Sleep"
-description: "Add pauses and control pacing in your terminal recordings with Sleep commands"
+title: "Control Timing with Sleep"
+description: "Add fixed-duration pauses and control pacing in your terminal recordings with Sleep."
 uid: "docs.how-to.sleeping"
 order: 2300
 ---
 
 ## Overview
 
-Add fixed-duration pauses to your recordings for pacing and readability.
+Add fixed-duration pauses to your recordings for pacing and readability. Unlike [Wait](xref:docs.how-to.waiting), which syncs to terminal output, `Sleep` always pauses for the exact duration you give it.
 
-## Basic Sleep Syntax
+## Basic Sleep syntax
 
 ```tape
 Sleep <duration>
 ```
 
-Duration consists of a number + unit suffix.
+Write a duration as a number with a unit suffix. A bare number also parses (as seconds), but prefer the unit — see below.
 
-### Duration Units
+### Duration units
 
 - `ms` - Milliseconds
 - `s` - Seconds
 - `m` - Minutes
 
-**Examples:**
 ```tape
 Sleep 500ms    # Half a second
 Sleep 2s       # 2 seconds
 Sleep 1m       # 1 minute
 ```
 
-## When to Use Sleep
+## The bare-number rule (and the traps it sets)
 
-Use Sleep to control pacing at three key moments:
+In **tape commands** — `Sleep`, `Type@speed`, and `Wait@timeout` — a bare number means **seconds**:
 
-- **After typing** - Give viewers time to read the command before pressing Enter
-- **Before important actions** - Build anticipation before key moments
-- **After output** - Let results sink in before proceeding
+```tape
+Sleep 1        # 1 SECOND  (same as Sleep 1s)
+Sleep 0.5      # 500 milliseconds
+Wait@2 /done/  # times out after 2 SECONDS
+```
+
+Three traps make an explicit unit the safer habit:
+
+- **A decimal needs a leading digit.** `Sleep 0.5` works; `Sleep .5` is a parse error.
+- **A bare number swallows a key name on the next line.** After a bare number the parser looks for a unit, so `Sleep 1` followed by a line such as `Enter` or `Down` fails with "Invalid duration unit: Enter". `Sleep 1s` has no such problem.
+- **`Set` durations use a different rule.** In a `Set` value (`Set WaitTimeout 5`), a bare integer means **days**, not seconds. Always write `Set WaitTimeout 5s`. The `m` unit is also not accepted in a `Set` value (`Set WaitTimeout 2m` is a parse error) — write `120s`. See [Duration parsing](xref:docs.reference.duration-parsing) for the full rules and every affected setting.
+
+```tape
+Sleep 1s       # always safe
+Enter
+```
+
+## When to use Sleep
+
+Use `Sleep` to control pacing at three key moments:
+
+- **After typing** - Give viewers time to read the command before pressing Enter.
+- **Before important actions** - Build anticipation before key moments.
+- **After output** - Let results sink in before proceeding.
 
 ```tape
 Type "npm install express"
@@ -52,7 +72,8 @@ Here is that pacing in action — note the pause after typing and the pause betw
 
 ## Sleep vs Wait
 
-**Use Sleep when you know the exact duration needed:**
+Use `Sleep` when you know the exact duration you want to hold:
+
 ```tape
 Type "# Step 1: Install dependencies"
 Enter
@@ -62,28 +83,30 @@ Enter
 Wait               # Wait for actual completion
 ```
 
-**Use Wait when you need to sync with terminal output:**
+Use [Wait](xref:docs.how-to.waiting) when you need to sync with terminal output instead of guessing a duration:
+
 ```tape
-Exec "dotnet build"
-Wait /Build succeeded/    # Waits for specific pattern
+Type "dotnet build"
+Enter
+Wait /Build succeeded/    # Waits for a specific pattern
 ```
 
 ## Combining Sleep and Wait
 
-Use both in the same recording for optimal control:
+Use both in the same recording for fine control:
 
 ```tape
 Output "demo.gif"
 
-# Show command with Sleep for pacing
+# Show the command with a Sleep for pacing
 Type "docker build -t myapp ."
 Sleep 500ms
 Enter
 
-# Wait for actual build completion
+# Wait for the actual build to complete
 Wait /Successfully built/
 
-# Pause to let viewers see result
+# Pause to let viewers see the result
 Sleep 2s
 
 # Continue
@@ -92,29 +115,31 @@ Enter
 Wait
 ```
 
-## Choosing Sleep Durations
+## Choosing Sleep durations
 
-Match sleep duration to your audience and purpose:
+Match the sleep duration to your audience and purpose:
 
-- **Demo videos (experienced audience):** 200-300ms pauses
-- **Tutorials (learning audience):** 1-2s pauses
-- **Presentations:** 1-1.5s pauses, with longer delays at key moments
+As a starting point, 200-500ms after typing a command is enough for a viewer to register it, and 1-2s after output lets them read a few lines. Scale up for longer output or a learning audience.
 
-**Tip:** For more natural pacing, combine slower typing speed with shorter sleeps:
-```tape
-Set TypingSpeed 80ms     # Slightly slower typing
-Type "npm run test"
-Sleep 400ms              # Shorter sleep needed
-Enter
-```
+> [!TIP]
+> For more natural pacing, combine a slower typing speed with shorter sleeps:
+>
+> ```tape
+> Set TypingSpeed 80ms     # Slightly slower typing
+> Type "npm run test"
+> Sleep 400ms              # Shorter sleep needed
+> Enter
+> ```
 
-**Tip:** Use consistent sleep durations for similar actions to maintain rhythm.
+> [!TIP]
+> Use consistent sleep durations for similar actions to maintain rhythm.
 
-**Note:** At 50fps, sleeps under 100ms may be barely noticeable (20ms = 1 frame).
+> [!NOTE]
+> Very short sleeps may be barely noticeable in the final output: a single frame lasts `1 / Framerate` seconds, which is 20ms at the default `Framerate` of 50. See [Configuration options](xref:docs.reference.configuration-options).
 
-## Complete Example
+## Complete example
 
-This tutorial-style recording demonstrates effective sleep usage:
+This tutorial-style recording shows effective sleep usage end to end:
 
 ```tape
 Output "tutorial.gif"
@@ -122,7 +147,7 @@ Set TypingSpeed 70ms
 
 Type "# Let's create a new file"
 Enter
-Sleep 1s              # Let comment be read
+Sleep 1s              # Let the comment be read
 
 Type "touch hello.txt"
 Sleep 500ms           # Pause after typing
@@ -139,3 +164,9 @@ Sleep 500ms
 Enter
 Wait
 ```
+
+## See also
+
+- [Wait for output](xref:docs.how-to.waiting) — sync to terminal output instead of a fixed pause.
+- [Duration parsing](xref:docs.reference.duration-parsing) — the bare-number rules and every duration setting.
+- [Timing and pacing](xref:docs.how-to.timing) — tune how long VCR# waits for output to settle.

@@ -23,6 +23,17 @@ public static class SettingDeprecations
         {
             ["StaticOutput"] = "use 'Set Mode static' (Mode is animated|static)",
             ["FitToContent"] = "use 'Set Size fit' (Size is grid|fit)",
+
+            // Leftovers from the browser-based engine. They still parse so old tapes keep working, but
+            // nothing reads them: the shell is launched directly (no startup delay or first-activity
+            // wait), leading blank frames are trimmed automatically, the cell grid is fixed by FontSize,
+            // and the end-of-loop hold is EndBuffer.
+            ["StartupDelay"] = "it has no effect; the shell starts immediately",
+            ["StartWaitTimeout"] = "it has no effect; recording starts when the shell is ready",
+            ["StartBuffer"] = "it has no effect; leading blank frames are trimmed automatically",
+            ["LoopOffset"] = "it has no effect; use 'Set EndBuffer' to hold the final frame before the loop restarts",
+            ["LetterSpacing"] = "it has no effect; the cell width is fixed by FontSize",
+            ["LineHeight"] = "it has no effect; the cell height is fixed by FontSize",
         };
 
     /// <summary>No commands are deprecated-but-parseable; removed ones are now parse errors.</summary>

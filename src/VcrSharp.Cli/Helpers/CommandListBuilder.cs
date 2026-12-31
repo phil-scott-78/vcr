@@ -86,37 +86,9 @@ public static class CommandListBuilder
 
         if (!string.IsNullOrWhiteSpace(settings.EndBuffer))
         {
-            var endBuffer = ParseDuration(settings.EndBuffer);
+            // Same rules as a tape `Set EndBuffer`: units ms/s/m, a bare number is seconds.
+            var endBuffer = VcrSharp.Core.Session.SessionOptions.ToDuration(settings.EndBuffer);
             commands.Add(new SetCommand("EndBuffer", endBuffer));
         }
-    }
-
-    /// <summary>
-    /// Parses a duration string like "500ms" or "2s" into a TimeSpan.
-    /// </summary>
-    public static TimeSpan ParseDuration(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new ArgumentException("Duration value cannot be empty", nameof(value));
-        }
-
-        value = value.Trim();
-
-        // Support formats like "500ms", "1s", "1.5s"
-        if (value.EndsWith("ms", StringComparison.OrdinalIgnoreCase))
-        {
-            var ms = double.Parse(value[..^2]);
-            return TimeSpan.FromMilliseconds(ms);
-        }
-
-        if (value.EndsWith("s", StringComparison.OrdinalIgnoreCase))
-        {
-            var s = double.Parse(value[..^1]);
-            return TimeSpan.FromSeconds(s);
-        }
-
-        // Assume milliseconds if no suffix
-        return TimeSpan.FromMilliseconds(double.Parse(value));
     }
 }

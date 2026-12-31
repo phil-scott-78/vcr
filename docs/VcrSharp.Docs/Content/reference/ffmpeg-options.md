@@ -54,7 +54,7 @@ listing each PNG with a `duration`.
 |--------|-------|--------------|------------------|
 | `.gif` | `palettegen` → `paletteuse` | palette of up to `MaxColors` colors | `-f gif` |
 | `.mp4` | `libx264` (H.264) | `yuv420p` | `-f mp4` |
-| `.webm` | `libvpx-vp9` (VP9) | `yuva420p` — **always**, whether or not `TransparentBackground` is set | `-f webm` |
+| `.webm` | `libvpx-vp9` (VP9) | `yuva420p` (**always**, whether or not `TransparentBackground` is set) | `-f webm` |
 
 No bitrate, CRF, or preset arguments are passed; FFmpeg's defaults for each encoder apply.
 
@@ -68,7 +68,7 @@ No bitrate, CRF, or preset arguments are passed; FFmpeg's defaults for each enco
 -f gif
 ```
 
-- **`max_colors`** is `MaxColors` (default 256), raised to 4 when lower — `palettegen` rejects
+- **`max_colors`** is `MaxColors` (default 256), raised to 4 when lower: `palettegen` rejects
   smaller palettes, so `Set MaxColors 2` encodes with 4.
 - **`-loop`** is derived from `Loop`/`LoopCount` (see [Looping](#looping)).
 
@@ -97,7 +97,7 @@ bottom) is that opaque color.
 | Setting | Effect on the FFmpeg run |
 |---------|--------------------------|
 | `Framerate` | The `fps=<Framerate>` filter term. No separate `-r` flag is passed. 1–120, default 50. |
-| `PlaybackSpeed` | The `setpts=PTS/<PlaybackSpeed>` filter term — `2.0` plays twice as fast. Must be greater than 0. Default 1.0. Applies to GIF/MP4/WebM only; SVG output ignores `PlaybackSpeed`. |
+| `PlaybackSpeed` | The `setpts=PTS/<PlaybackSpeed>` filter term. `2.0` plays twice as fast. Must be greater than 0. Default 1.0. Applies to GIF/MP4/WebM only; SVG output ignores `PlaybackSpeed`. |
 | `MaxColors` | GIF `palettegen` `max_colors`, 1–256, raised to 4 when lower. **GIF only.** |
 | `Loop` / `LoopCount` | The GIF `-loop` argument. No effect on MP4 or WebM. |
 | `EndBuffer` | No FFmpeg argument: it lengthens the `duration` of the final frame in `frames.txt`. |

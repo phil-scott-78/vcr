@@ -12,8 +12,8 @@ tape plays. The command grabs whatever the terminal grid holds at that point and
 it to disk; the rest of your recording continues normally to its own `Output` target.
 
 > [!TIP]
-> If you want one still image of a command's *final* state — not a frame plucked from the
-> middle of a run — reach for static-mode SVG widgets instead. See
+> If you want one still image of a command's *final* state, not a frame from the
+> middle of a run, use static-mode SVG widgets instead. See
 > [Build static SVG widgets](xref:docs.how-to.static-widgets).
 
 ## Basic screenshot capture
@@ -24,10 +24,10 @@ Screenshot "filename.svg"
 
 The format is auto-detected from the file extension:
 
-- **`.svg`** — vector, lightweight, text-selectable, scales crisply. Drawn directly by
+- **`.svg`**: vector, lightweight, text-selectable, scales crisply. Drawn directly by
   VCR#'s SVG renderer, so it needs no FFmpeg and no installed font. Prefer it for anything
   you embed in docs or a README.
-- **`.png`** — raster, pixel-perfect. Rendered in-process with an installed monospace
+- **`.png`**: raster, pixel-perfect. Rendered in-process with an installed monospace
   font (no FFmpeg).
 
 Those are the only two formats. Any other extension (`.jpg`, `.gif`, none) stops the
@@ -48,7 +48,7 @@ Screenshot "containers.svg"    # capture the current state
 
 ## Timing your screenshots
 
-A `Screenshot` captures the grid at the exact moment it runs, so place it after the output
+A `Screenshot` captures the grid at the moment it runs, so place it after the output
 you want has appeared.
 
 **Capture when specific output appears** with `Wait`:
@@ -61,7 +61,7 @@ Screenshot "test-results.svg"
 ```
 
 **Capture when the command has finished** with a bare `Wait` (no pattern). In a typed
-session this blocks until the shell prompt comes back — handy when you don't have a
+session this blocks until the shell prompt comes back, which is useful when you don't have a
 reliable string to match. It is not an inactivity wait: it fails the recording if the
 prompt has not returned within `WaitTimeout` (15s by default).
 
@@ -72,7 +72,7 @@ Wait                            # block until the shell prompt returns
 Screenshot "sdks.svg"
 ```
 
-This is a real SVG screenshot captured mid-recording with
+This is an SVG screenshot captured mid-recording with
 `Screenshot "screenshot-svg.svg"`. The text is selectable and the image stays crisp at any
 size:
 
@@ -81,12 +81,12 @@ size:
 ## Catch settled output after an `Exec` command
 
 `Exec` launches your command as the shell's hidden foreground process when the recording
-starts — it is not a step that finishes before the next line runs. A `Screenshot` on the
+starts. It is not a step that finishes before the next line runs. A `Screenshot` on the
 line after `Exec` therefore fires immediately, usually before the command has drawn
 anything. Give the screenshot something to wait for, and give it a different file name
 from the tape's `Output` (the `Output` is written last and would overwrite it).
 
-**Option 1 — `Wait`, then `Screenshot`.** In an `Exec` tape a bare `Wait` returns when the
+**Option 1: `Wait`, then `Screenshot`.** In an `Exec` tape a bare `Wait` returns when the
 command's process exits (within `WaitTimeout`, 15s by default). For an app that stays
 running, wait for text it draws instead (`Wait /Total/`); that form fails the recording if
 the process exits without ever drawing the text:
@@ -98,7 +98,7 @@ Wait                            # block until the command exits
 Screenshot "table.svg"
 ```
 
-**Option 2 — make `Screenshot` settle automatically** with
+**Option 2: make `Screenshot` settle automatically** with
 `Set ScreenshotWaitForInactivity true`. Every `Screenshot` then waits for the grid to stop
 changing before it captures:
 
@@ -149,7 +149,7 @@ Screenshot "03-commit.svg"
 ## Keep setup out of the shot with `Hide` / `Show`
 
 Wrap setup in `Hide` / `Show` to keep it out of the recording while still capturing a clean
-screenshot. Commands keep running while hidden — only frame capture pauses:
+screenshot. Commands keep running while hidden, and only frame capture pauses:
 
 ```tape
 Output "demo.svg"
@@ -184,12 +184,12 @@ different file names.
 
 **Screenshot file is not created.**
 The recording stops with an error if the extension is not `.svg` or `.png`. A missing
-parent directory is not the cause — VCR# creates it. A relative path is resolved against
+parent directory is not the cause: VCR# creates it. A relative path is resolved against
 the directory you run `vcr` from, not the tape's directory.
 
 ## See also
 
-- [Build static SVG widgets](xref:docs.how-to.static-widgets) — `Set Mode static` with
+- [Build static SVG widgets](xref:docs.how-to.static-widgets): `Set Mode static` with
   `Set Size fit` for one settled frame cropped to its content.
-- [Hide setup commands](xref:docs.how-to.hide-setup) — keep `cd`, `clear`, and other setup
+- [Hide setup commands](xref:docs.how-to.hide-setup): keep `cd`, `clear`, and other setup
   out of the recorded frames.

@@ -7,16 +7,16 @@ order: 2620
 
 ## Overview
 
-The `snap` and `capture` commands record a single shell command directly from the command line, with **no tape file** to author. Run one command, get one SVG. They are ideal for:
+The `snap` and `capture` commands record a single shell command directly from the command line, with **no tape file** to author. Run one command, get one SVG. Typical uses:
 
 - Quick one-off screenshots of command output
 - CI/CD pipelines generating documentation
 - Scripted generation of terminal visuals
 
-Both commands always produce **SVG**. The `-o`/`--output` option is a **single path** (default `output.svg`), and any non-`.svg` extension is silently rewritten to `.svg` — you cannot get a PNG, GIF, or video from `snap`/`capture`. Because the output is SVG, these commands need **no FFmpeg and no monospace font**: you can run them on a clean machine with just the `vcr` tool installed.
+Both commands always produce **SVG**. The `-o`/`--output` option is a **single path** (default `output.svg`), and any non-`.svg` extension is silently rewritten to `.svg`. You cannot get a PNG, GIF, or video from `snap`/`capture`. Because the output is SVG, these commands need **no FFmpeg and no monospace font**: you can run them on a clean machine with only the `vcr` tool installed.
 
 > [!TIP]
-> SVG is the zero-setup format. FFmpeg is only required for `.gif`/`.mp4`/`.webm`, and `snap`/`capture` never emit those — so there is nothing extra to install.
+> SVG is the zero-setup format. FFmpeg is only required for `.gif`/`.mp4`/`.webm`, and `snap`/`capture` never emit those, so there is nothing extra to install.
 
 ## Snap: a static screenshot of the final output
 
@@ -26,7 +26,7 @@ Both commands always produce **SVG**. The `-o`/`--output` option is a **single p
 vcr snap "echo Hello World" -o hello.svg
 ```
 
-`snap` runs the command in your platform shell (PowerShell on Windows, bash elsewhere), waits for the process to exit, then captures one frame. The wait is capped at 15 seconds — see [Troubleshooting](#troubleshooting) for longer commands.
+`snap` runs the command in your platform shell (PowerShell on Windows, bash elsewhere), waits for the process to exit, then captures one frame. The wait is capped at 15 seconds. See [Troubleshooting](#troubleshooting) for longer commands.
 
 <VcrTape src="../demos/quick-snap.svg" />
 
@@ -44,7 +44,7 @@ vcr snap "Get-ChildItem" -o files.svg --theme "Dracula" --disable-cursor --trans
 
 ## Capture: an animated recording of the whole run
 
-`vcr capture` runs your command and writes an **animated SVG of the whole run** — every frame from start to finish. Unlike `snap`, it does **not** force fit-to-content, so the recording keeps the full `--cols` x `--rows` viewport (the size the command actually ran at).
+`vcr capture` runs your command and writes an **animated SVG of the whole run**, every frame from start to finish. Unlike `snap`, it does **not** force fit-to-content, so the recording keeps the full `--cols` x `--rows` viewport (the size the command ran at).
 
 ```powershell
 vcr capture "dotnet --version" -o ver.svg
@@ -58,7 +58,7 @@ vcr capture "dotnet --version" -o ver.svg --end-buffer 3s
 
 <VcrTape src="../demos/quick-capture.svg" />
 
-Reach for `capture` when the *process* is the point — a build streaming progress, a tool printing as it works.
+Use `capture` when you want to show the command running: a build streaming progress, a tool printing as it works.
 
 ### Examples
 
@@ -100,7 +100,7 @@ Both commands take the same options:
 | Setup required | None | None | Author a `.tape` file |
 | Best for | Doc figures, CI shots | Process recordings | Complex demos |
 
-Reach for a tape file when you need simulated typing, multiple commands with precise timing, `Wait`/`Sleep`/`Hide`/`Show` choreography, or a non-SVG output format. If you are new to tapes, start with [Getting started](xref:docs.tutorials.getting-started).
+Use a tape file when you need simulated typing, multiple commands with precise timing, `Wait`/`Sleep`/`Hide`/`Show`, or a non-SVG output format. If you are new to tapes, start with [Getting started](xref:docs.tutorials.getting-started).
 
 > [!TIP]
 > For a hand-authored static figure with the same crop behavior as `snap`, use a tape with `Set Mode static` and `Set Size fit`. See [Build static widgets](xref:docs.how-to.static-widgets).
@@ -121,7 +121,7 @@ Wait
 
 **The `capture` animation restarts before the last frame can be read.** Hold it longer with `--end-buffer 3s`.
 
-**`capture` stops before the command finishes.** `capture` ends when the output has been quiet for 5 seconds. For a command with longer silences, use a tape and raise `InactivityTimeout` — see [Tune capture timing](xref:docs.how-to.timing).
+**`capture` stops before the command finishes.** `capture` ends when the output has been quiet for 5 seconds. For a command with longer silences, use a tape and raise `InactivityTimeout`. See [Tune capture timing](xref:docs.how-to.timing).
 
 **Terminal dimensions are wrong.** Set them explicitly:
 
@@ -137,6 +137,6 @@ vcr snap "command" -o output.svg -v
 
 ## See also
 
-- [CLI commands reference](xref:docs.reference.cli-commands) — every verb and option in full
-- [Take screenshots mid-recording](xref:docs.how-to.screenshots) — `Screenshot` inside a tape
-- [Build static widgets](xref:docs.how-to.static-widgets) — `Mode static` + `Size fit` from a tape
+- [CLI commands reference](xref:docs.reference.cli-commands): every verb and option in full
+- [Take screenshots mid-recording](xref:docs.how-to.screenshots): `Screenshot` inside a tape
+- [Build static widgets](xref:docs.how-to.static-widgets): `Mode static` + `Size fit` from a tape

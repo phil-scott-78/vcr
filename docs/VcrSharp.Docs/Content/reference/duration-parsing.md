@@ -1,6 +1,6 @@
 ---
 title: "Duration and Value Parsing Reference"
-description: "How VCR# parses durations in each place they appear — tape commands, Set values, vcr.toml, and the command line — and what a number without a unit means in each."
+description: "How VCR# parses durations in each place they appear (tape commands, Set values, vcr.toml, and the command line) and what a number without a unit means in each."
 uid: "docs.reference.duration-parsing"
 order: 4350
 ---
@@ -36,8 +36,8 @@ Sleep 750ms
 | Position | With a unit | Number without a unit |
 | --- | --- | --- |
 | Tape command argument: `Sleep`, `Type@`, key `@`, `Wait@` | `ms`, `s`, `m` | **seconds** |
-| `Set` of a duration setting — in a tape, a `vcr.toml` preset, or `--set` | `ms`, `s`, `m` | **seconds** |
-| `Set TypingSpeed` — in a tape, a `vcr.toml` preset, or `--set` | `ms`, `s`, `m` | **milliseconds** |
+| `Set` of a duration setting (in a tape, a `vcr.toml` preset, or `--set`) | `ms`, `s`, `m` | **seconds** |
+| `Set TypingSpeed` (in a tape, a `vcr.toml` preset, or `--set`) | `ms`, `s`, `m` | **milliseconds** |
 | `vcr snap` / `vcr capture` `--end-buffer` | `ms`, `s`, `m` | **seconds** |
 
 Decimals are allowed everywhere (`0.5`, `.5`).
@@ -116,6 +116,6 @@ seconds).
 
 ## See also
 
-- [Configuration options reference](xref:docs.reference.configuration-options) — every `Set` setting, its type, and its default.
-- [Tape file syntax reference](xref:docs.reference.tape-syntax) — the full command grammar and lexical rules.
-- [How to sleep](xref:docs.how-to.sleeping) — when to use `Sleep` versus `Wait`.
+- [Configuration options reference](xref:docs.reference.configuration-options): every `Set` setting, its type, and its default.
+- [Tape file syntax reference](xref:docs.reference.tape-syntax): the full command grammar and lexical rules.
+- [How to sleep](xref:docs.how-to.sleeping): when to use `Sleep` versus `Wait`.

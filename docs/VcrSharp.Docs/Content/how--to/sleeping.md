@@ -7,7 +7,7 @@ order: 2300
 
 ## Overview
 
-Add fixed-duration pauses to your recordings for pacing and readability. Unlike [Wait](xref:docs.how-to.waiting), which syncs to terminal output, `Sleep` always pauses for the exact duration you give it.
+Add fixed-duration pauses to your recordings for pacing and readability. Unlike [Wait](xref:docs.how-to.waiting), which syncs to terminal output, `Sleep` always pauses for the duration you give it.
 
 ## Basic Sleep syntax
 
@@ -45,11 +45,11 @@ The one exception is `Set TypingSpeed`, where a bare number means **milliseconds
 
 ## When to use Sleep
 
-Use `Sleep` to control pacing at three key moments:
+Use `Sleep` to control pacing at three points:
 
 - **After typing** - Give viewers time to read the command before pressing Enter.
-- **Before important actions** - Build anticipation before key moments.
-- **After output** - Let results sink in before proceeding.
+- **Before important actions** - Pause before a step you want viewers to notice.
+- **After output** - Give viewers time to read the results before proceeding.
 
 ```tape
 Type "npm install express"
@@ -59,15 +59,15 @@ Wait
 Sleep 2s           # After output completes
 ```
 
-You do not need a trailing `Sleep` just to keep the last screen visible. The recording ends `EndBuffer` (default 1s) after its last moment of interest — the last screen change or the end of the tape's commands, whichever is later — so `Set EndBuffer 3s` holds the final frame for three seconds. A trailing `Sleep` still counts: the hold is added after it.
+You do not need a trailing `Sleep` to keep the last screen visible. The recording ends `EndBuffer` (default 1s) after the last screen change or the end of the tape's commands, whichever is later, so `Set EndBuffer 3s` holds the final frame for three seconds. A trailing `Sleep` still counts: the hold is added after it.
 
-Here is that pacing in action — note the pause after typing and the pause between commands:
+This recording pauses after typing and between commands:
 
 <VcrTape src="../demos/sleeping.svg" />
 
 ## Sleep vs Wait
 
-Use `Sleep` when you know the exact duration you want to hold:
+Use `Sleep` when you know the duration you want to hold:
 
 ```tape
 Type "# Step 1: Install dependencies"
@@ -112,8 +112,6 @@ Wait
 
 ## Choosing Sleep durations
 
-Match the sleep duration to your audience and purpose:
-
 As a starting point, 200-500ms after typing a command is enough for a viewer to register it, and 1-2s after output lets them read a few lines. Scale up for longer output or a learning audience.
 
 > [!TIP]
@@ -127,14 +125,14 @@ As a starting point, 200-500ms after typing a command is enough for a viewer to 
 > ```
 
 > [!TIP]
-> Use consistent sleep durations for similar actions to maintain rhythm.
+> Use consistent sleep durations for similar actions.
 
 > [!NOTE]
 > Very short sleeps may be barely noticeable in the final output: a single frame lasts `1 / Framerate` seconds, which is 20ms at the default `Framerate` of 50. See [Configuration options](xref:docs.reference.configuration-options).
 
 ## Complete example
 
-This tutorial-style recording shows effective sleep usage end to end:
+A tutorial-style tape that uses `Sleep` throughout:
 
 ```tape
 Output "tutorial.gif"
@@ -162,6 +160,6 @@ Wait
 
 ## See also
 
-- [Wait for output](xref:docs.how-to.waiting) — sync to terminal output instead of a fixed pause.
-- [Duration parsing](xref:docs.reference.duration-parsing) — the bare-number rules and every duration setting.
-- [Timing and pacing](xref:docs.how-to.timing) — tune how long VCR# waits for output to settle.
+- [Wait for output](xref:docs.how-to.waiting): sync to terminal output instead of a fixed pause.
+- [Duration parsing](xref:docs.reference.duration-parsing): the bare-number rules and every duration setting.
+- [Timing and pacing](xref:docs.how-to.timing): tune how long VCR# waits for output to settle.

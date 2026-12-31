@@ -5,7 +5,7 @@ uid: "docs.tutorials.typing-demo"
 order: 1150
 ---
 
-In this tutorial, you'll build an animated recording that shows realistic terminal typing. You'll type a command with a typo, navigate back with arrow keys, fix it with Backspace, control the typing cadence, then run the corrected command. This technique is perfect for polished documentation demos. It takes about 15 minutes.
+In this tutorial, you'll build an animated recording of someone typing at a terminal. You'll type a command with a typo, navigate back with arrow keys, fix it with Backspace, control the typing cadence, then run the corrected command. It takes about 15 minutes.
 
 Your finished recording will:
 
@@ -17,8 +17,6 @@ Your finished recording will:
 ## Prerequisites
 
 This tutorial assumes you have VCR# installed. If not, complete the [Getting Started](xref:docs.tutorials.getting-started) tutorial first; it takes five minutes.
-
-You'll need a terminal and about 15 minutes.
 
 ## Step 1: Create your tape file
 
@@ -43,7 +41,7 @@ Type "echo 'Helo, World!'"
 Sleep 500ms
 ```
 
-`Type` simulates a real person typing: each character is sent to the shell one at a time, so the text appears progressively in the recording rather than all at once. Because this tape has no `Exec`, VCR# launches a bare interactive shell and the line you `Type` becomes the visible command in the demo.
+`Type` sends each character to the shell one at a time, so the text appears in the recording the way it would if a person typed it. Because this tape has no `Exec`, VCR# launches a bare interactive shell and the line you `Type` becomes the visible command in the demo.
 
 Run the recording:
 
@@ -56,7 +54,7 @@ Open `typing-demo.svg`. The text appears character by character at the default t
 > [!NOTE]
 > A bare number in a duration is read as **seconds**, not milliseconds: `Sleep 1` is one second. Write the unit (`ms`, `s`, `m`) to make a tape easy to read, as in `Sleep 500ms`. See [Duration Parsing](xref:docs.reference.duration-parsing) for the details.
 
-Notice the typo: "Helo" instead of "Hello". You'll fix it by simulating realistic editing in the next step.
+The command has a typo: "Helo" instead of "Hello". You'll fix it in the next step, the way a person would at the keyboard.
 
 ## Step 3: Navigate and edit
 
@@ -91,7 +89,7 @@ vcr demo.tape
 
 Open the SVG and watch the edit play out. The cursor walks back nine columns with `Left 9` (a special key followed by a repeat count), deletes the stray `o` with `Backspace`, types `lo` to complete "Hello", then jumps to the start of the line with `Home` before `Enter` runs the command.
 
-The `Sleep` commands create natural pauses. A real person pauses to think while navigating and editing, and those small gaps make the recording feel human rather than robotic.
+The `Sleep` commands add the short pauses a person makes while navigating and editing, which gives the viewer time to follow the edit.
 
 Here is the rendered result. (This sample was rendered with the Monokai theme you switch to in Step 5; yours is still Dracula at this point.)
 
@@ -119,7 +117,7 @@ Run `vcr demo.tape` again and the whole line is typed at half the default pace.
 
 ### Override a single command with `Type@speed`
 
-You don't have to change the whole tape to vary the pace. Append `@speed` to a single `Type` (or a special key) to override `TypingSpeed` for just that command. This is great for typing fast prose but slowing down on the part you want the viewer to notice. For example, two consecutive `Type` lines can build one command line at two different speeds:
+Append `@speed` to a single `Type` (or a special key) to override `TypingSpeed` for just that command. You can type the routine part of a line quickly and slow down for the part you want the viewer to notice. For example, two consecutive `Type` lines can build one command line at two different speeds:
 
 ```tape
 Type@30ms "git commit -m "
@@ -135,7 +133,7 @@ Here is a recording that types one command at the tape's `TypingSpeed` and the n
 <VcrTape src="../demos/typing-speed.svg" />
 
 > [!TIP]
-> `@speed` works on special keys too: `Backspace@200ms 5` waits 200 ms (plus a small fixed key pace of about 24 ms) between repeats. Modifier chords are different — they take neither `@speed` nor a repeat count, so `Ctrl+C@200ms` is a parse error.
+> `@speed` works on special keys too: `Backspace@200ms 5` waits 200 ms (plus a small fixed key pace of about 24 ms) between repeats. Modifier chords take neither `@speed` nor a repeat count, so `Ctrl+C@200ms` is a parse error.
 
 ## Step 5: Customize the theme
 
@@ -162,7 +160,7 @@ You now know how to:
 - Control the per-character cadence with `Set TypingSpeed` and override it for one command with `Type@speed`.
 - Switch the terminal theme.
 
-Your typing demo technique is ideal for documentation, but what if you want to capture real program output instead of typed text? The [Capture Real Command Output with Exec](xref:docs.tutorials.exec-commands) tutorial shows you how with `Exec`.
+To capture a program's real output instead of typed text, continue with the [Capture Real Command Output with Exec](xref:docs.tutorials.exec-commands) tutorial.
 
 ## Complete tape
 

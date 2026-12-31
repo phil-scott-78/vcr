@@ -41,22 +41,22 @@ When the same setting is specified in more than one place, the highest-precedenc
 So `--set` always wins, then the tape's own configuration (including any preset it pulls in via `Use`), then the defaults documented in [Configuration Options](xref:docs.reference.configuration-options).
 
 > [!NOTE]
-> A `--set KEY=VALUE` is parsed and validated exactly like a tape `Set KEY VALUE`, before the shell launches:
+> A `--set KEY=VALUE` is parsed and validated like a tape `Set KEY VALUE`, before the shell launches:
 >
 > - A misspelled or removed key stops the run with a suggestion: `--set Bogus=1` fails with "Unknown setting name 'Bogus'. Did you mean 'Cols'?".
-> - Values use tape syntax, so durations take units: `--set WaitTimeout=30s`. A bare number on a duration setting means seconds (milliseconds for `TypingSpeed`) — see [Duration Parsing](xref:docs.reference.duration-parsing).
+> - Values use tape syntax, so durations take units: `--set WaitTimeout=30s`. A bare number on a duration setting means seconds (milliseconds for `TypingSpeed`). See [Duration Parsing](xref:docs.reference.duration-parsing).
 > - A value of the wrong shape (`--set Cols=wide`) or out of range (`--set Cols=0`) is rejected with a message naming the setting.
 
 ## Append an output with -o/--output
 
-`-o`/`--output` adds an output target. Unlike `--set`, it does not replace anything — each `-o` is **appended** to the tape's own `Output` commands:
+`-o`/`--output` adds an output target. Unlike `--set`, it does not replace anything: each `-o` is **appended** to the tape's own `Output` commands:
 
 ```powershell
 vcr demo.tape -o extra-output.webm
 vcr demo.tape --output extra-output.mp4 -o extra-output.png
 ```
 
-If the tape already declares `Output demo.svg`, the first command above renders both `demo.svg` (from the tape) and `extra-output.webm` (from the CLI). Each target's format is chosen by its extension, exactly as a tape `Output` would be — see [Output Formats](xref:docs.reference.output-formats).
+If the tape already declares `Output demo.svg`, the first command above renders both `demo.svg` (from the tape) and `extra-output.webm` (from the CLI). Each target's format is chosen by its extension, the same way as for a tape `Output`. See [Output Formats](xref:docs.reference.output-formats).
 
 ## Batch-render every theme
 
@@ -114,11 +114,11 @@ done
 
 ## When to use CLI overrides
 
-Reach for `--set` and `-o` when the change is per-invocation: testing a theme or size, iterating during development, or rendering variants from a single source of truth. Keep a setting in the tape (or a [`vcr.toml` preset](xref:docs.how-to.presets)) when it is a permanent, version-controlled property of that recording.
+Use `--set` and `-o` when the change is per-invocation: testing a theme or size, iterating during development, or rendering variants from a single source of truth. Keep a setting in the tape (or a [`vcr.toml` preset](xref:docs.how-to.presets)) when it is a permanent, version-controlled property of that recording.
 
 ## See also
 
-- [CLI Commands](xref:docs.reference.cli-commands) — every verb and flag, including the full option list for `vcr <tape>`.
-- [Configuration Options](xref:docs.reference.configuration-options) — every setting and its default.
-- [Choose a Theme](xref:docs.how-to.themes) — the built-in themes and how to apply them.
-- [Use Presets with vcr.toml](xref:docs.how-to.presets) — share settings across tapes instead of repeating `--set`.
+- [CLI Commands](xref:docs.reference.cli-commands): every verb and flag, including the full option list for `vcr <tape>`.
+- [Configuration Options](xref:docs.reference.configuration-options): every setting and its default.
+- [Choose a Theme](xref:docs.how-to.themes): the built-in themes and how to apply them.
+- [Use Presets with vcr.toml](xref:docs.how-to.presets): share settings across tapes instead of repeating `--set`.

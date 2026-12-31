@@ -20,7 +20,7 @@ generate a `vcr.toml` from existing tapes, see [`vcr migrate`](xref:docs.referen
 ## Discovery
 
 VCR# locates `vcr.toml` by **walking up** the directory tree from the tape file's directory until it
-finds a file named exactly `vcr.toml`. The first one found is used; files further up are not merged.
+finds a file named `vcr.toml`. The first one found is used; files further up are not merged.
 
 If no `vcr.toml` is found, a `Use` fails with `'Use NAME' but no vcr.toml was found above this tape`,
 and a macro `Exec` fails as an unknown macro.
@@ -39,7 +39,7 @@ and a macro `Exec` fails as an unknown macro.
 
 | Value | Example | Notes |
 | --- | --- | --- |
-| Quoted string | `theme = "one dark"` | `"…"`, `'…'`, or `` `…` ``. The contents are taken literally — there is **no escape processing**, so `"C:\\out"` keeps both backslashes. |
+| Quoted string | `theme = "one dark"` | `"…"`, `'…'`, or `` `…` ``. The contents are taken literally: there is **no escape processing**, so `"C:\\out"` keeps both backslashes. |
 | Boolean | `transparentBackground = true` | `true` / `false`, case-insensitive. |
 | Duration | `waitTimeout = 5s` | Unquoted number plus `ms`, `s`, or `m`. |
 | Number or bare word | `cols = 82`, `mode = static`, `size = fit-height` | Kept as written and converted when the setting is applied. |
@@ -67,7 +67,7 @@ A `[preset.NAME]` section declares a named preset. `NAME` is **case-insensitive*
 
 ### Special keys
 
-Three keys inside a preset are not settings — they control inheritance and output derivation.
+Three keys inside a preset are not settings. They control inheritance and output derivation.
 
 | Key | Purpose |
 | --- | --- |
@@ -76,9 +76,9 @@ Three keys inside a preset are not settings — they control inheritance and out
 | `output` | Explicit output template, e.g. `"assets/{name}.png"`. `{name}` is replaced with the tape's file name without extension. Any extension is allowed. |
 
 - **Within one preset, `output` always beats `outDir`**, whichever line comes first.
-- **Across presets** — a parent and child linked by `inherits`, or several `Use` lines — the preset applied later replaces whatever an earlier one declared, whether that was `outDir` or `output`.
+- **Across presets** (a parent and child linked by `inherits`, or several `Use` lines), the preset applied later replaces whatever an earlier one declared, whether that was `outDir` or `output`.
 - The derived path is used only when the tape has **no `Output` line of its own**.
-- The derived path is used as written, so a relative path resolves against the directory `vcr` is run from — not the directory containing `vcr.toml` or the tape.
+- The derived path is used as written, so a relative path resolves against the directory `vcr` is run from, not the directory containing `vcr.toml` or the tape.
 
 ### Setting keys
 
@@ -88,8 +88,8 @@ the tape `Set` command (see [the configuration options reference](xref:docs.refe
 Preset settings are checked only when a tape `Use`s the preset; a problem in a preset that no tape
 uses is never reported. For a tape that does use it, both `vcr validate` and `vcr <tape>` report:
 
-- an unknown key — `Preset 'NAME' sets unknown setting 'KEY'`;
-- a value of the wrong type — `Invalid value 'wide' for setting 'cols'`;
+- an unknown key: `Preset 'NAME' sets unknown setting 'KEY'`;
+- a value of the wrong type: `Invalid value 'wide' for setting 'cols'`;
 - an out-of-range value, under `Error: Invalid settings:`, by the same rules as a tape `Set`.
 
 ## `[macro]` section
@@ -110,7 +110,7 @@ For example, with `showcase = "dotnet run --no-build showcase {0}"` in `[macro]`
 The argument must be on the same line as `Exec`. A macro `Exec` with nothing after the name on its
 line has no argument, whatever the next line holds.
 
-## Placeholders at a glance
+## Placeholders
 
 | Context | `{0}` | `{name}` |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ Given this config:
 
 ## See also
 
-- [How to share settings with presets](xref:docs.how-to.presets) — task-oriented guide.
-- [Configuration options reference](xref:docs.reference.configuration-options) — every setting name and value.
-- [Tape file syntax reference](xref:docs.reference.tape-syntax) — `Use`, `Run`, and `Exec`.
-- [CLI commands reference](xref:docs.reference.cli-commands) — `vcr migrate` factors tapes into a `vcr.toml`.
+- [How to share settings with presets](xref:docs.how-to.presets): task-oriented guide.
+- [Configuration options reference](xref:docs.reference.configuration-options): every setting name and value.
+- [Tape file syntax reference](xref:docs.reference.tape-syntax): `Use`, `Run`, and `Exec`.
+- [CLI commands reference](xref:docs.reference.cli-commands): `vcr migrate` factors tapes into a `vcr.toml`.

@@ -8,11 +8,11 @@ order: 2600
 ## Overview
 
 Generate several output files from a single recording. VCR# records the terminal grid once and then writes
-each declared `Output` in its own format — vector SVG, a single-frame PNG, a directory of raw PNG frames, or
-animated raster/video (GIF, MP4, WebM). The format is chosen entirely by the **file extension**.
+each declared `Output` in its own format: vector SVG, a single-frame PNG, a directory of raw PNG frames, or
+animated raster/video (GIF, MP4, WebM). The format is chosen by the **file extension**.
 
 > [!NOTE]
-> **SVG, PNG, and the frame directory need no external tools** — they are written entirely in-process.
+> **SVG, PNG, and the frame directory need no external tools**. They are written in-process.
 > FFmpeg (on your `PATH`) is required **only** for `.gif`, `.mp4`, and `.webm`. SVG additionally needs no
 > monospace font; every raster format does. See the [output formats reference](xref:docs.reference.output-formats)
 > for the full matrix.
@@ -21,7 +21,7 @@ animated raster/video (GIF, MP4, WebM). The format is chosen entirely by the **f
 
 | Extension | Writer | FFmpeg? | Font? | Best for |
 |-----------|--------|---------|-------|----------|
-| `.svg` | in-process | no | no | Docs, READMEs, embeds — scalable, searchable text, real alpha |
+| `.svg` | in-process | no | no | Docs, READMEs, embeds: scalable, searchable text, real alpha |
 | `.png` | in-process | no | yes | A single still frame (the final state), real alpha |
 | *(no extension)* | in-process | no | yes | Numbered PNG frames + `frames.txt` for your own pipeline |
 | `.gif` | FFmpeg | yes | yes | Maximum compatibility (GitHub, email); palette-limited, always opaque |
@@ -29,7 +29,7 @@ animated raster/video (GIF, MP4, WebM). The format is chosen entirely by the **f
 | `.webm` | FFmpeg | yes | yes | Web embedding; smallest files, **real transparency** |
 
 > [!TIP]
-> If you want output that works with zero extra installs, reach for **SVG** first — it needs neither FFmpeg
+> If you want output that works with zero extra installs, use **SVG** first. It needs neither FFmpeg
 > nor a monospace font, and it embeds cleanly in Markdown.
 
 > [!NOTE]
@@ -66,7 +66,7 @@ when unset) plus `Padding`. The `.svg` and `.png` are produced with no external 
 
 <VcrTape src="../demos/multiple-formats.gif" />
 
-…and the `.png`, which is just the **final frame** as a single still (no animation):
+…and the `.png`, which is the **final frame** as a single still (no animation):
 
 <VcrTape src="../demos/multiple-formats.png" />
 
@@ -78,13 +78,13 @@ Use the repeatable `--output` (`-o`) flag to add outputs without editing the tap
 vcr demo.tape -o extra.mp4 -o extra.webm
 ```
 
-CLI outputs are **appended** to the tape file's own `Output` targets — they do not replace them. See
+CLI outputs are **appended** to the tape file's own `Output` targets and do not replace them. See
 [CLI overrides](xref:docs.how-to.cli-overrides) for how `-o` and `--set` combine.
 
 ## Write a Frame Directory for a Custom Pipeline
 
 Give `Output` a path with **no extension** and VCR# writes a directory of numbered PNG frames plus a
-`frames.txt` concat manifest — no FFmpeg, no encoding decisions made for you:
+`frames.txt` concat manifest. FFmpeg is not involved and nothing is encoded:
 
 ```tape
 Set Cols 100
@@ -109,7 +109,7 @@ frames/
 ```
 
 `frames.txt` is an FFmpeg `concat`-demuxer script: each frame's filename paired with the `duration` it should
-hold, so the timing of the recording is preserved. Feed it to your own FFmpeg invocation to encode exactly how
+hold, so the timing of the recording is preserved. Feed it to your own FFmpeg invocation to encode however
 you like:
 
 ```powershell
@@ -126,8 +126,8 @@ magick -dispose previous (Get-ChildItem frames/frame-*.png | Sort-Object Name) o
 > `frames.txt` lists bare file names (`frame-00000.png`), which FFmpeg resolves relative to the manifest
 > itself. Keep the manifest next to the frames and point `-i` at it.
 
-This route is for when the built-in encoders are not enough — custom filters, a different codec, two-pass
-encoding, or stitching the frames into something else entirely.
+This route is for when the built-in encoders are not enough: custom filters, a different codec, two-pass
+encoding, or stitching the frames into something else.
 
 ## Tune the GIF
 
@@ -153,9 +153,9 @@ palette on a gradient:
 
 Two settings shape the timing of the video formats:
 
-- **`PlaybackSpeed`** — a playback-speed multiplier for GIF, MP4, and WebM (default `1.0`). `2.0` plays back
+- **`PlaybackSpeed`**: a playback-speed multiplier for GIF, MP4, and WebM (default `1.0`). `2.0` plays back
   twice as fast (a shorter, smaller file); `0.5` plays at half speed.
-- **`Framerate`** — frames per second, default `50`. A lower frame rate yields a smaller file.
+- **`Framerate`**: frames per second, default `50`. A lower frame rate yields a smaller file.
 
 ```tape
 Set Framerate 30        # Fewer frames per second
@@ -169,7 +169,7 @@ The GIF below was sped up with `PlaybackSpeed`:
 <VcrTape src="../demos/playback-speed.gif" />
 
 > [!NOTE]
-> `Framerate` also acts as the quantization knob for animated SVG. The SVG is event-driven from captured
+> `Framerate` also sets the quantization rate for animated SVG. The SVG is event-driven from captured
 > frame deltas and then down-sampled to `Framerate`, keeping the last state in each window. `PlaybackSpeed`
 > does not affect SVG.
 
@@ -200,11 +200,11 @@ size with exact colors; a low-palette GIF of the same kind of content bands, as 
 
 ## Format-Specific Settings
 
-- **`MaxColors`** — GIF only.
-- **`PlaybackSpeed`** — GIF, MP4, and WebM only.
-- **`Framerate`** — GIF, MP4, WebM, and the animated-SVG quantization rate.
-- **`Size`, `SvgIntrinsicSize`, `SvgMetadata`** — SVG only.
-- **`Padding`** — honored by both SVG and every raster format.
+- **`MaxColors`**: GIF only.
+- **`PlaybackSpeed`**: GIF, MP4, and WebM only.
+- **`Framerate`**: GIF, MP4, WebM, and the animated-SVG quantization rate.
+- **`Size`, `SvgIntrinsicSize`, `SvgMetadata`**: SVG only.
+- **`Padding`**: honored by both SVG and every raster format.
 
 For the complete list, see the [configuration options reference](xref:docs.reference.configuration-options).
 For codec details (libx264, libvpx-vp9, palettegen/paletteuse), see the

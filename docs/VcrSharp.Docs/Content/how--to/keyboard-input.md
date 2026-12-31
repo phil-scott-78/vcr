@@ -7,7 +7,7 @@ order: 2700
 
 ## Overview
 
-Beyond plain `Type`, VCR# can press named keys, repeat them, and send modifier chords. Every key and chord is written as the standard raw terminal byte sequence, so input reaches your shell or TUI exactly as if you had typed it.
+Beyond plain `Type`, VCR# can press named keys, repeat them, and send modifier chords. Every key and chord is written as the standard raw terminal byte sequence, so input reaches your shell or TUI as if you had typed it.
 
 This guide covers special keys, trailing repeat counts, the `@speed` modifier on repeats, modifier chords, and driving a TUI selection with arrows and `Enter`. For the complete grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
 
@@ -54,7 +54,7 @@ A key accepts an `@speed` modifier, but it paces only the delay *between* repeat
 
 ```tape
 Down@100ms 3    # Press Down, wait 100ms, press, wait 100ms, press
-Down@100ms      # Identical to plain `Down` — count is 1, so @speed does nothing
+Down@100ms      # Identical to plain `Down`: count is 1, so @speed does nothing
 ```
 
 > [!NOTE]
@@ -83,7 +83,7 @@ Shift+Tab       # Reverse tab
 Ctrl+Alt+Shift+Tab
 ```
 
-Each chord is emitted as the terminal escape sequence the application expects — `Ctrl+Right`, for example, sends `ESC[1;5C`.
+Each chord is emitted as the terminal escape sequence the application expects. `Ctrl+Right`, for example, sends `ESC[1;5C`.
 
 > [!IMPORTANT]
 > Modifier chords take **no** `@speed` modifier and **no** repeat count. They are a single press. To send `Ctrl+C` twice, write the line twice; to pace presses, put a `Sleep` between them.
@@ -92,7 +92,7 @@ Each chord is emitted as the terminal escape sequence the application expects �
 
 ### Interrupt a running command with Ctrl+C
 
-`Ctrl+C` interrupts the foreground process, just as it would at a real terminal:
+`Ctrl+C` interrupts the foreground process, as it would at a real terminal:
 
 ```tape
 Type "ping 127.0.0.1"
@@ -124,7 +124,7 @@ Here two `Down` presses and an `Enter` drive a real selection prompt:
 
 <VcrTape src="../demos/prompt-nav.svg" />
 
-Because each key needs the app to redraw before the next one lands, lean on `Wait` between prompts. VCR# already paces keystrokes roughly 24ms apart, but a busy TUI can need more — add a short `Sleep` between a move and a confirm if the selection lags:
+Because each key needs the app to redraw before the next one lands, use `Wait` between prompts. VCR# already paces keystrokes roughly 24ms apart, but a busy TUI can need more. Add a short `Sleep` between a move and a confirm if the selection lags:
 
 ```tape
 Down            # Move the selection
@@ -132,7 +132,7 @@ Sleep 100ms     # Give the TUI time to redraw
 Enter           # Confirm
 ```
 
-Plain shell line editing follows the same pattern — move the cursor with arrows, then edit in place:
+Plain shell line editing follows the same pattern: move the cursor with arrows, then edit in place:
 
 ```tape
 Type "echo 'Helo, World!'"
@@ -175,9 +175,9 @@ Type "C:\\Users\\Alice\\Documents"    # Double quotes: escaped
 
 **A TUI ignores a key.** The application may not have finished redrawing. Add a brief `Sleep`, or a `Wait /pattern/` for text the redraw produces, before the next key.
 
-**Arrow keys do nothing in a TUI.** Make sure the app has fully started before sending arrows — `Wait` for its prompt or menu first, so the keys land in the running app rather than the shell.
+**Arrow keys do nothing in a TUI.** Make sure the app has fully started before sending arrows. `Wait` for its prompt or menu first, so the keys land in the running app rather than the shell.
 
-**Special characters look wrong.** A backslash in a double-quoted string starts an escape. Escape it (`\\`) or switch to single quotes — see [String quoting](#string-quoting) above.
+**Special characters look wrong.** A backslash in a double-quoted string starts an escape. Escape it (`\\`) or switch to single quotes. See [String quoting](#string-quoting) above.
 
 **A chord fails to parse.** Modifier chords take no repeat count or `@speed` (`Ctrl+C 2` is an error). Write the line twice.
 

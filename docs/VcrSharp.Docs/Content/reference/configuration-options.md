@@ -58,14 +58,14 @@ Precedence, highest to lowest:
 | `Size` | word | `grid` | Canvas sizing for **SVG only**: `grid`, `fit`, or `fit-height`. See [Size](#size). Ignored for every non-SVG format. |
 
 The cell size is fixed by `FontSize`: a cell is `round(FontSize × 0.6)` pixels wide and
-`round(FontSize × 1.2)` pixels tall. Raster output is exactly `Cols × cell width` by
+`round(FontSize × 1.2)` pixels tall. Raster output is `Cols × cell width` by
 `Rows × cell height`, plus `Padding` on every side. There is no `Set Width` or `Set Height`.
 
 ### Size
 
 | Value | Effect on SVG output |
 | --- | --- |
-| `grid` (default) | The canvas is the terminal grid: `Cols` × cell width by `Rows` × cell height (80×24 cells when unset), plus `Padding` on every side — the same size as raster output. It grows if captured content is wider or taller than the grid. |
+| `grid` (default) | The canvas is the terminal grid: `Cols` × cell width by `Rows` × cell height (80×24 cells when unset), plus `Padding` on every side, the same size as raster output. It grows if captured content is wider or taller than the grid. |
 | `fit` | Crops **both** dimensions to the measured content extent. |
 | `fit-height` (alias `fit-rows`) | Crops **height** to content. Keeps the full `Cols` width **only when `Cols` is set explicitly**; with `Cols` unset it behaves like `fit`. |
 
@@ -161,7 +161,7 @@ Exec "my-tui --render-table"
 | `ScreenshotWaitForInactivity` | bool | `false` | Make `Screenshot` wait for the screen to stop changing before capturing. |
 | `ScreenshotInactivityTimeout` | duration | `500ms` | How long the screen must be unchanged for a settling `Screenshot`. Only used when `ScreenshotWaitForInactivity` is `true`. |
 | `EndBuffer` | duration | `1s` | How long the final frame is held. The recording ends this long after the last screen change or the end of the tape's commands, whichever is later. Must not be negative. Applies to animated SVG, GIF, MP4, WebM, and frame-directory timing; a looping animation holds this long before restarting. |
-| `HoldDuration` | duration | (alias) | Alias of `EndBuffer` — sets the same value. |
+| `HoldDuration` | duration | (alias) | Alias of `EndBuffer`. Sets the same value. |
 
 **How a recording ends.** After the last tape command, VCR# waits until the screen has been
 unchanged for `InactivityTimeout` (at most `MaxWaitForInactivity`, and at least 2 seconds when the
@@ -177,7 +177,7 @@ for `TypingSpeed`, where it is **milliseconds**. All accepted forms are in
 
 These still parse but print a warning when the tape is validated or recorded.
 
-**Superseded** — still take effect; prefer the replacement:
+**Superseded.** These still take effect; prefer the replacement:
 
 | Deprecated | Replacement |
 | --- | --- |
@@ -186,7 +186,7 @@ These still parse but print a warning when the tape is validated or recorded.
 
 `vcr migrate` rewrites these two into `mode`/`size` preset keys.
 
-**No effect** — the value is type-checked and then ignored:
+**No effect.** The value is type-checked and then ignored:
 
 | Setting | Type | Status | Warning text |
 | --- | --- | --- | --- |
@@ -211,8 +211,8 @@ These names are parse errors (`Unknown setting name`):
 | --- | --- |
 | `Width`, `Height` | `Cols`, `Rows` |
 | `WaitPattern` | a `/regex/` argument on `Wait` |
-| `CssVariables` | — |
-| `Margin`, `MarginFill`, `WindowBarSize`, `BorderRadius` | — (`Padding` is the only spacing setting) |
+| `CssVariables` | None |
+| `Margin`, `MarginFill`, `WindowBarSize`, `BorderRadius` | None (`Padding` is the only spacing setting) |
 
 ## What is checked
 
@@ -277,7 +277,7 @@ Exec "my-tui --render-table"
 
 ## See also
 
-- <xref:docs.reference.tape-syntax> — the full tape grammar, including how `Set` fits with action commands.
-- <xref:docs.reference.duration-parsing> — what a number without a unit means in each position.
-- <xref:docs.reference.output-formats> — per-format behavior and transparency.
-- <xref:docs.reference.vcr-toml> — sharing settings across tapes.
+- <xref:docs.reference.tape-syntax>: the full tape grammar, including how `Set` fits with action commands.
+- <xref:docs.reference.duration-parsing>: what a number without a unit means in each position.
+- <xref:docs.reference.output-formats>: per-format behavior and transparency.
+- <xref:docs.reference.vcr-toml>: sharing settings across tapes.

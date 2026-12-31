@@ -9,7 +9,7 @@ order: 2550
 
 If you maintain a folder of tapes that all start with the same `Set Theme …`, `Set Cols …`,
 `Set Padding …` block, you can hoist those lines into a single `vcr.toml` and reference them with
-`Use`. Each tape shrinks to the parts that are actually unique, and a settings change happens in one
+`Use`. Each tape shrinks to the parts that are unique, and a settings change happens in one
 place instead of across every file.
 
 This guide shows how to build a preset, apply it, inherit one preset from another, derive output
@@ -21,8 +21,8 @@ For the complete file format, see [the vcr.toml reference](xref:docs.reference.v
 
 ## How vcr.toml is discovered
 
-VCR# walks **up** from each tape's directory looking for a file literally named `vcr.toml`. Put one
-at the root of your docs or samples folder and every tape underneath it shares the same presets — no
+VCR# walks **up** from each tape's directory looking for a file named `vcr.toml`. Put one
+at the root of your docs or samples folder and every tape underneath it shares the same presets, with no
 flag or path argument required.
 
 ## 1. Create a preset
@@ -43,18 +43,18 @@ outDir = "assets"          # Output becomes assets/<tape>.svg
 
 > [!NOTE]
 > Preset values use TOML types: quoted strings, `true`/`false`, durations (`5s`, `250ms`, `1.5m`),
-> or a bare number/word. This is a deliberate TOML **subset** — no arrays, inline tables, or dotted
+> or a bare number/word. This is a deliberate TOML **subset**: no arrays, inline tables, or dotted
 > keys beyond the section header. A bare number on a duration setting means seconds (milliseconds for
-> `typingSpeed`), the same as a tape `Set` — see [Duration parsing](xref:docs.reference.duration-parsing).
+> `typingSpeed`), the same as a tape `Set`. See [Duration parsing](xref:docs.reference.duration-parsing).
 
 > [!CAUTION]
-> An unknown setting key fails only at **resolve time** — that is, when a tape actually `Use`s the
+> An unknown setting key fails only at **resolve time**, that is, when a tape `Use`s the
 > preset, not when the file is parsed. A preset nobody uses can hide a typo'd key indefinitely.
 > Preset values are range-checked at the same point, along with the tape's own settings.
 
 ## 2. Replace the repeated Set lines with Use
 
-A tape that used to open with a wall of `Set` commands:
+A tape that used to open with a block of `Set` commands:
 
 ```tape
 Set Theme "One Dark"
@@ -96,7 +96,7 @@ engine sees the same primitive commands either way.
 
 ## 3. Inherit from another preset
 
-Set `inherits` to build a variant on top of an existing preset. This key is fully implemented:
+Set `inherits` to build a variant on top of an existing preset:
 the parent applies first (**base-first**), so the child only lists what it changes. Inheritance
 chains are cycle-detected, so a preset that (directly or indirectly) inherits itself is an error
 rather than a hang.
@@ -114,21 +114,20 @@ fontSize = 13
 output = "assets/{name}.png"
 ```
 
-`Use landing` resolves `doc` first, then applies `landing` on top — so a landing tape gets the doc
+`Use landing` resolves `doc` first, then applies `landing` on top, so a landing tape gets the doc
 theme, cols, and padding plus a smaller font and a PNG output.
 
 ## 4. Derive Output paths from the preset
 
-You can drop `Output` from the tape entirely and let the preset supply it. Two keys do this, and
-both are fully implemented:
+You can drop `Output` from the tape and let the preset supply it. Two keys do this:
 
-- **`outDir`** — Output becomes `{outDir}/{basename}.svg`, where `{basename}` is the tape's file
-  name without extension. The extension is **always `.svg`** — there is no placeholder and no way to
+- **`outDir`**: Output becomes `{outDir}/{basename}.svg`, where `{basename}` is the tape's file
+  name without extension. The extension is **always `.svg`**: there is no placeholder and no way to
   change it through `outDir`.
-- **`output`** — an explicit template with **any** extension you like. It honors only `{name}` (the
+- **`output`**: an explicit template with **any** extension you like. It honors only `{name}` (the
   tape basename), e.g. `output = "assets/{name}.png"` or `output = "out/{name}.gif"`.
 
-Within a single preset, `outDir` and `output` are **mutually exclusive** — declaring both is not a
+Within a single preset, `outDir` and `output` are **mutually exclusive**. Declaring both is not a
 merge; **`output` always wins**, whichever order they are written in. Across presets the later one
 wins: a child preset's `output`/`outDir` replaces its parent's, and with several `Use` lines the last
 preset that declares either key decides.
@@ -148,7 +147,7 @@ Wait
 ```
 
 > [!NOTE]
-> Prefer `.svg` for these defaults — SVG output needs no FFmpeg. FFmpeg is required only when an
+> Prefer `.svg` for these defaults: SVG output needs no FFmpeg. FFmpeg is required only when an
 > output is `.gif`, `.mp4`, or `.webm`. See [the output formats reference](xref:docs.reference.output-formats).
 
 ## 5. Share commands with Run and Exec macros
@@ -189,11 +188,11 @@ That runs `dotnet run --no-build showcase widgets` as the recording's hidden for
 launched once at startup (if a tape has several `Exec` lines they are joined with `; ` into that one
 launch command). The template understands two placeholders:
 
-- `{0}` — the macro argument. If you omit the argument it falls back to the tape basename.
-- `{name}` — always the tape basename.
+- `{0}`: the macro argument. If you omit the argument it falls back to the tape basename.
+- `{name}`: always the tape basename.
 
 The argument may be a **quoted string** to pass multiple tokens as one argument
-(`Exec showcase "two words"`). Like presets, macros are expanded before recording — the engine never
+(`Exec showcase "two words"`). Like presets, macros are expanded before recording, so the engine never
 sees them.
 
 ## 6. Generate vcr.toml from existing tapes
@@ -202,7 +201,7 @@ If you already have a directory of tapes with duplicated `Set` blocks, let VCR# 
 for you. `vcr migrate` mines the shared settings, writes a preset, and rewrites each tape to `Use` it.
 See [the migrate guide](xref:docs.how-to.migrate) for a full walkthrough.
 
-It is a **dry run by default** — it prints what it would do and changes nothing:
+It is a **dry run by default**. It prints what it would do and changes nothing:
 
 ```powershell
 vcr migrate ./tapes
@@ -216,10 +215,10 @@ vcr migrate ./tapes --write
 
 Useful options:
 
-- `--preset NAME` — name the generated preset (default `doc`).
-- `--threshold FRACTION` — the fraction of tapes that must share a setting before it is hoisted
+- `--preset NAME`: name the generated preset (default `doc`).
+- `--threshold FRACTION`: the fraction of tapes that must share a setting before it is hoisted
   (default `0.6`).
-- `-r` / `--recursive` — also process tapes in subdirectories.
+- `-r` / `--recursive`: also process tapes in subdirectories.
 
 ```powershell
 vcr migrate ./tapes --write --preset landing --threshold 0.75 -r
@@ -233,7 +232,7 @@ For every flag and its default, see [the CLI commands reference](xref:docs.refer
 
 ## See also
 
-- [vcr.toml reference](xref:docs.reference.vcr-toml) — the full file format, including `inherits`,
+- [vcr.toml reference](xref:docs.reference.vcr-toml): the full file format, including `inherits`,
   `outDir`, `output`, and `[macro]`.
-- [Generate a preset with migrate](xref:docs.how-to.migrate) — mine existing tapes into a shared `vcr.toml`.
-- [Override settings per run](xref:docs.how-to.cli-overrides) — `--set` and `-o` overrides without editing files.
+- [Generate a preset with migrate](xref:docs.how-to.migrate): mine existing tapes into a shared `vcr.toml`.
+- [Override settings per run](xref:docs.how-to.cli-overrides): `--set` and `-o` overrides without editing files.

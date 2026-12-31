@@ -18,7 +18,7 @@ The table below is the complete set of commands. Detailed entries follow.
 | `Output <path>` | Declare an output target (format chosen by extension). |
 | `Set <Name> <value>` | Configure a setting. Must precede all action commands. |
 | `Type[@speed] "text"` | Type characters into the terminal. |
-| Special keys | `Enter`, `Tab`, `Up`, etc. — single keypresses, optionally repeated. |
+| Special keys | `Enter`, `Tab`, `Up`, etc. Single keypresses, optionally repeated. |
 | Modifier chords | `Ctrl+C`, `Alt+Enter`, `Ctrl+Alt+Shift+Tab`, etc. |
 | `Sleep <duration>` | Pause for a fixed duration. |
 | `Wait[+Scope][@timeout] [/regex/]` | Block until the screen matches a pattern. |
@@ -105,7 +105,7 @@ Available keys:
 
 ## Modifier chords
 
-A chord is one or more modifiers — `Ctrl`, `Alt`, `Shift` (exact case) — each joined with `+`, followed by a final key. Modifiers may appear in any order.
+A chord is one or more modifiers (`Ctrl`, `Alt`, `Shift`, exact case), each joined with `+`, followed by a final key. Modifiers may appear in any order.
 
 ```tape
 Ctrl+C
@@ -147,7 +147,7 @@ Wait@10s /ready/           # override the timeout for this command
 Wait+Screen@5s /Complete/  # combine scope and timeout
 ```
 
-- **`/regex/`** (optional). With no pattern, `Wait` uses the shell's prompt pattern, `>\s*$` (multiline) — VCR# gives every supported shell a `> ` prompt. A bare `Wait` therefore waits for the prompt to return; it does not wait for output to settle.
+- **`/regex/`** (optional). With no pattern, `Wait` uses the shell's prompt pattern, `>\s*$` (multiline). VCR# gives every supported shell a `> ` prompt, so a bare `Wait` waits for the prompt to return; it does not wait for output to settle.
 - **`@<timeout>`** (optional) overrides `Set WaitTimeout` (default 15s) for this command.
 - **Scope** (optional) selects the text the pattern is matched against; see the table below. The default is `+Buffer`.
 - A `Wait` that reaches its timeout without a match fails the recording with a timeout error.
@@ -165,7 +165,7 @@ The `+Buffer` starting point moves whenever any `Wait` finishes, whatever its sc
 
 | Command | Result when the process has exited |
 |---------|------------------------------------|
-| Bare `Wait` | Satisfied — the command is done. |
+| Bare `Wait` | Satisfied: the command is done. |
 | `Wait /pattern/`, pattern on screen | Satisfied. |
 | `Wait /pattern/`, pattern not on screen | Fails immediately, without waiting for the timeout: `Wait: the process exited before pattern '<pattern>' appeared in the <scope>`. |
 
@@ -173,7 +173,7 @@ Pattern rules are under [Regex patterns](#regex-patterns).
 
 ## Hide / Show
 
-`Hide` stops frame capture; `Show` resumes it. Commands keep executing while hidden — only capture is paused.
+`Hide` stops frame capture; `Show` resumes it. Commands keep executing while hidden; only capture is paused.
 
 ```tape
 Hide
@@ -198,20 +198,20 @@ By default the frame is captured immediately. `Set ScreenshotWaitForInactivity t
 
 ## Exec
 
-Runs a real shell command, capturing actual output. `Exec` has two forms.
+Runs a real shell command and captures its output. `Exec` has two forms.
 
-**Literal form** — a string literal:
+**Literal form** takes a string literal:
 
 ```tape
 Exec "dotnet build"
 Exec "git status"
 ```
 
-The shell is launched with the command as its foreground process and exits when the command finishes; the launch line is never echoed. Later `Type`/key commands flow to the running program. Multiple `Exec` lines — wherever they appear in the tape — are joined with `; ` (` & ` under `cmd`) into that one launch command. After the last tape command, VCR# waits for the screen to stop changing (`InactivityTimeout`, capped by `MaxWaitForInactivity`, and at least 2 seconds when the tape has an `Exec`) so late output is captured; that idle wait is not part of the recording, which ends `EndBuffer` after the last screen change.
+The shell is launched with the command as its foreground process and exits when the command finishes; the launch line is never echoed. Later `Type`/key commands flow to the running program. Multiple `Exec` lines, wherever they appear in the tape, are joined with `; ` (` & ` under `cmd`) into that one launch command. After the last tape command, VCR# waits for the screen to stop changing (`InactivityTimeout`, capped by `MaxWaitForInactivity`, and at least 2 seconds when the tape has an `Exec`) so late output is captured; that idle wait is not part of the recording, which ends `EndBuffer` after the last screen change.
 
 <VcrTape src="../demos/exec-real-command.svg" />
 
-**Macro form** — a bare name plus an optional argument, expanding a `[macro]` template defined in `vcr.toml`:
+**Macro form** takes a bare name plus an optional argument and expands a `[macro]` template defined in `vcr.toml`:
 
 ```tape
 Exec showcase MyDemo
@@ -263,14 +263,14 @@ These commands and settings no longer exist. Using one is a **parse error**.
 
 | Removed | Replacement |
 |---------|-------------|
-| `Copy` | — |
-| `Paste` | — |
-| `Require` | — (the FFmpeg check is automatic) |
+| `Copy` | None |
+| `Paste` | None |
+| `Require` | None (the FFmpeg check is automatic) |
 | `Source` | `vcr.toml` presets with `Use`. |
 | `Set Width` / `Set Height` | `Set Cols` / `Set Rows`. |
 | `Set WaitPattern` | A `/regex/` argument on `Wait`. |
-| `Set CssVariables` | — |
-| `Set Margin`, `Set MarginFill`, `Set WindowBarSize`, `Set BorderRadius` | — (`Set Padding` is the only spacing setting). |
+| `Set CssVariables` | None |
+| `Set Margin`, `Set MarginFill`, `Set WindowBarSize`, `Set BorderRadius` | None (`Set Padding` is the only spacing setting). |
 
 These settings still parse but emit a **deprecation warning**:
 
@@ -309,10 +309,10 @@ There are three quote styles:
 | Style | Example | Escapes |
 |-------|---------|---------|
 | Double | `"a\tb"` | `\n`, `\t`, `\r`, `\\`, `\"` are interpreted. Cannot span lines. |
-| Single | `'C:\path'` | Literal — no escape processing. |
-| Backtick | `` `C:\path` `` | Literal — no escape processing. |
+| Single | `'C:\path'` | Literal, with no escape processing. |
+| Backtick | `` `C:\path` `` | Literal, with no escape processing. |
 
-In a double-quoted string, a backslash followed by any other character is **preserved as written** (`"\d"` stays `\d`); it is not an error. A Windows path in double quotes is therefore safe only when no segment starts with `n`, `t`, or `r` — use single or backtick quotes for paths.
+In a double-quoted string, a backslash followed by any other character is **preserved as written** (`"\d"` stays `\d`); it is not an error. A Windows path in double quotes is therefore safe only when no segment starts with `n`, `t`, or `r`. Use single or backtick quotes for paths.
 
 ```tape
 Type "line one\nline two"     # \n becomes a real newline
@@ -357,7 +357,7 @@ Wait /src\/app/            # \/ is a literal slash
 - **No duplicate settings.** Setting the same name more than once is a parse error.
 - **Unknown settings.** An unrecognized `Set` name is a parse error.
 - **Case.** Command keywords (`Set`, `Output`, `Type`, `Sleep`, `Hide`, `Show`, `Screenshot`, `Env`, `Exec`, `Use`, `Run`) and the modifiers `Ctrl`/`Alt`/`Shift` are case-sensitive. Special-key commands, `Wait`, setting names, and `true`/`false` are case-insensitive.
-- **Unknown theme names are not errors** — VCR# falls back to the `Default` theme. Names match case-insensitively, but spaces matter (`"One Dark"`, not `OneDark`).
+- **Unknown theme names are not errors**: VCR# falls back to the `Default` theme. Names match case-insensitively, but spaces matter (`"One Dark"`, not `OneDark`).
 
 ```tape
 # settings first…
@@ -372,7 +372,7 @@ Wait
 
 ## See also
 
-- [Configuration options reference](xref:docs.reference.configuration-options) — every `Set` setting.
-- [Duration parsing reference](xref:docs.reference.duration-parsing) — duration units and what a number without a unit means.
-- [vcr.toml reference](xref:docs.reference.vcr-toml) — presets for `Use` and macros for `Exec`.
-- [CLI commands reference](xref:docs.reference.cli-commands) — the verbs that run tapes.
+- [Configuration options reference](xref:docs.reference.configuration-options): every `Set` setting.
+- [Duration parsing reference](xref:docs.reference.duration-parsing): duration units and what a number without a unit means.
+- [vcr.toml reference](xref:docs.reference.vcr-toml): presets for `Use` and macros for `Exec`.
+- [CLI commands reference](xref:docs.reference.cli-commands): the verbs that run tapes.

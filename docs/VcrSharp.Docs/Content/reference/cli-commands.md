@@ -28,7 +28,7 @@ Record or play a tape to the output target(s) declared by its `Output` lines.
 
 **Positional argument**
 
-- `<tape-file>` — path to the `.tape` file. A missing file exits with code 1 (`Error: Tape file not found: …`).
+- `<tape-file>`: path to the `.tape` file. A missing file exits with code 1 (`Error: Tape file not found: …`).
 
 **Output targets** are chosen by each `Output` path's extension: `.svg`, `.gif`, `.mp4`, `.webm`, `.png`, or an extension-less path for a directory of PNG frames. Any other extension is skipped with a warning and the run still exits 0. Relative output paths resolve against the current directory. See the [output formats reference](xref:docs.reference.output-formats) for per-extension behavior.
 
@@ -45,12 +45,12 @@ Before the shell is launched, the command exits with code 1 if a setting is inva
 `--set`:
 
 - The key must be a setting name (matched **case-insensitively**). An unknown or removed name stops the run with `--set KEY=VALUE: Unknown setting name 'KEY'`, plus a "Did you mean…?" suggestion when one is close.
-- The value is read as a tape `Set` value: durations with units (`--set WaitTimeout=5s`), booleans, numbers, and bare words (`--set Size=fit-height`). A value that is not a single such token — a path, or a name with a space such as `--set Theme="One Dark"` — is taken as a literal string.
+- The value is read as a tape `Set` value: durations with units (`--set WaitTimeout=5s`), booleans, numbers, and bare words (`--set Size=fit-height`). A value that is not a single such token (a path, or a name with a space such as `--set Theme="One Dark"`) is taken as a literal string.
 - It replaces the matching `Set` from the tape or from a preset, and is exempt from the tape's once-only and before-actions rules.
 - When the same key is given more than once, the first value is used.
 - The resulting settings go through the same checks as tape settings before the shell launches; see the [configuration options reference](xref:docs.reference.configuration-options).
 
-`-o`/`--output` **appends** to the tape's own `Output` lines rather than replacing them — the tape's outputs are still produced, plus each `-o` target (for example `-o demo.svg -o demo.gif`).
+`-o`/`--output` **appends** to the tape's own `Output` lines and does not replace them: the tape's outputs are still produced, plus each `-o` target (for example `-o demo.svg -o demo.gif`).
 
 See the [CLI overrides how-to](xref:docs.how-to.cli-overrides) for task-oriented examples.
 
@@ -60,9 +60,9 @@ Parse a tape, resolve its presets and macros, check its settings, then print a c
 
 **Positional argument**
 
-- `<tape-file>` — path to the `.tape` file. A missing file exits with code 1.
+- `<tape-file>`: path to the `.tape` file. A missing file exits with code 1.
 
-This command takes no options. It reports parse errors, `vcr.toml` errors, deprecation and `Mode`/`Size` value warnings, and — by applying the settings the way a recording would — wrong-type and out-of-range setting values. It exits with code 1 on any error. It does not see `--set` or `-o` overrides, which exist only on the default command. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
+This command takes no options. It reports parse errors, `vcr.toml` errors, deprecation and `Mode`/`Size` value warnings, and wrong-type and out-of-range setting values, which it finds by applying the settings the way a recording would. It exits with code 1 on any error. It does not see `--set` or `-o` overrides, which exist only on the default command. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
 
 ## `vcr themes`
 
@@ -72,11 +72,11 @@ This command takes no positional arguments and no options. For applying themes, 
 
 ## `vcr migrate <directory>`
 
-Mine a directory of tapes into a shared `vcr.toml` preset and rewrite each tape to `Use` that preset. **Runs as a dry run by default** — pass `--write` to apply the changes. Each rewrite is equivalence-checked, and a tape whose rewrite would change its resolved configuration or actions is left untouched. Deprecated `StaticOutput`/`FitToContent` settings are emitted as `mode`/`size`.
+Mine a directory of tapes into a shared `vcr.toml` preset and rewrite each tape to `Use` that preset. **Runs as a dry run by default.** Pass `--write` to apply the changes. Each rewrite is equivalence-checked, and a tape whose rewrite would change its resolved configuration or actions is left untouched. Deprecated `StaticOutput`/`FitToContent` settings are emitted as `mode`/`size`.
 
 **Positional argument**
 
-- `<directory>` — directory containing the `.tape` files to migrate. A missing directory exits with code 1.
+- `<directory>`: directory containing the `.tape` files to migrate. A missing directory exits with code 1.
 
 **Options**
 
@@ -95,7 +95,7 @@ Run `<command>` and write a **static SVG** screenshot of its final output, cropp
 
 **Positional argument**
 
-- `<command>` — the shell command to run and capture.
+- `<command>`: the shell command to run and capture.
 
 **Options**
 
@@ -120,19 +120,19 @@ Run `<command>` and write an **animated SVG** of its full output. `capture` does
 
 **Positional argument**
 
-- `<command>` — the shell command to run and capture.
+- `<command>`: the shell command to run and capture.
 
-**Options** — identical to `vcr snap` above, including the single-path `-o` that is rewritten to `.svg`.
+**Options** are identical to `vcr snap` above, including the single-path `-o` that is rewritten to `.svg`.
 
 To produce GIF, MP4, WebM, PNG, or frame-directory output, or to choose `Size fit`, write a tape and use the default command. See [quick captures without a tape](xref:docs.how-to.quick-capture) for using `snap` and `capture`.
 
 ## `vcr record [output-tape]`
 
-Interactively record keystrokes in a real shell and author a `.tape` file. Finish the session by exiting the shell (`exit` or Ctrl+D). This command produces a tape file only — it does not encode any video or SVG. If no input was captured, no file is written.
+Interactively record keystrokes in a real shell and author a `.tape` file. Finish the session by exiting the shell (`exit` or Ctrl+D). This command produces only a tape file. It does not encode any video or SVG. If no input was captured, no file is written.
 
 **Positional argument**
 
-- `[output-tape]` — path of the tape to write. Optional; defaults to `recording.tape`. Missing parent directories are created.
+- `[output-tape]`: path of the tape to write. Optional; defaults to `recording.tape`. Missing parent directories are created.
 
 **Options**
 
@@ -151,7 +151,7 @@ See [how to record interactively](xref:docs.how-to.record-interactively) for a w
 
 ## See also
 
-- [Tape file syntax reference](xref:docs.reference.tape-syntax) — the grammar of the tapes these commands run.
-- [Configuration options reference](xref:docs.reference.configuration-options) — every `Set` setting that `--set` can override.
-- [vcr.toml reference](xref:docs.reference.vcr-toml) — the preset/macro layer that `vcr migrate` writes and `Use` consumes.
-- [Output formats reference](xref:docs.reference.output-formats) — how each `Output` extension is encoded.
+- [Tape file syntax reference](xref:docs.reference.tape-syntax): the grammar of the tapes these commands run.
+- [Configuration options reference](xref:docs.reference.configuration-options): every `Set` setting that `--set` can override.
+- [vcr.toml reference](xref:docs.reference.vcr-toml): the preset/macro layer that `vcr migrate` writes and `Use` consumes.
+- [Output formats reference](xref:docs.reference.output-formats): how each `Output` extension is encoded.

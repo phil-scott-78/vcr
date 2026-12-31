@@ -18,7 +18,7 @@ Every tape, with or without `Exec`, ends the same way:
 1. The command loop runs your `Type`, key, `Sleep`, and `Wait` commands in order.
 2. VCR# then **settles**: it waits until the screen has not changed for `InactivityTimeout`. It gives up
    waiting once `MaxWaitForInactivity` has passed, even if the screen is still changing.
-3. The recording ends `EndBuffer` after its last moment of interest — the last screen change, or the end
+3. The recording ends `EndBuffer` after the last screen change or the end
    of the tape's commands, whichever is later.
 
 A tape that uses `Exec` adds one rule: the settle lasts **at least 2 seconds**, so a command that is
@@ -42,8 +42,8 @@ the full rules.
 ## Symptom: the recording ends before the command prints anything
 
 The settle starts counting as soon as the command loop ends. If a command stays silent for longer than
-`InactivityTimeout` before its first line of output — a tool that spends several seconds connecting or
-compiling — the screen never changes, and VCR# finishes on an empty screen.
+`InactivityTimeout` before its first line of output (a tool that spends several seconds connecting or
+compiling, for example), the screen never changes, and VCR# finishes on an empty screen.
 
 Widen the quiet window so the silence is not mistaken for completion:
 
@@ -87,7 +87,7 @@ whichever comes first.
 
 When you can name the line that signals completion, an explicit [`Wait`](xref:docs.how-to.waiting) is more
 precise than tuning the quiet window. It blocks inside the command loop until the pattern appears, so the
-settle does not start until the command has really reached that point:
+settle does not start until the command has reached that point:
 
 ```tape
 Exec "dotnet build -c Release"
@@ -126,8 +126,8 @@ does not apply to them.
 
 > [!TIP]
 > Every render spends at least `InactivityTimeout` waiting after the last output, even though that wait
-> is not recorded. If a batch of quick, deterministic tapes feels slow to render, a shorter
-> `InactivityTimeout` is the lever — as long as no command pauses for longer than the new value.
+> is not recorded. If a batch of quick, deterministic tapes is slow to render, a shorter
+> `InactivityTimeout` speeds it up, as long as no command pauses for longer than the new value.
 
 ## Deprecated timing settings
 
@@ -145,8 +145,8 @@ frame before a loop restarts.
 
 ## See also
 
-- [Wait for output patterns](xref:docs.how-to.waiting) — block on a specific line instead of on general quiet
-- [Pause with Sleep](xref:docs.how-to.sleeping) — fixed pauses inside the tape
-- [Configuration options](xref:docs.reference.configuration-options) — every setting and its default
-- [How capture finishes](xref:docs.explanation.capture-finishes) — why the settle exists and how it ends a recording
-- [Duration parsing](xref:docs.reference.duration-parsing) — units and bare-number rules
+- [Wait for output patterns](xref:docs.how-to.waiting): block on a specific line instead of on general quiet
+- [Pause with Sleep](xref:docs.how-to.sleeping): fixed pauses inside the tape
+- [Configuration options](xref:docs.reference.configuration-options): every setting and its default
+- [How capture finishes](xref:docs.explanation.capture-finishes): why the settle exists and how it ends a recording
+- [Duration parsing](xref:docs.reference.duration-parsing): units and bare-number rules

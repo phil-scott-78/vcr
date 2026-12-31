@@ -33,6 +33,9 @@ public class SnapCommand : AsyncCommand<SnapCommand.Settings>
             // Build the command list (Set… + Exec + Screenshot) and derive session options.
             var commands = CommandListBuilder.BuildSnapCommands(settings, outputPath);
             var options = SessionOptions.FromCommands(commands);
+            var settingErrors = options.Validate();
+            if (settingErrors.Count > 0)
+                throw new InvalidOperationException("Invalid settings: " + string.Join("; ", settingErrors));
             options.FitToContent = true; // a snapshot of finished output crops to content
 
             RecordingSession.Result? result = null;

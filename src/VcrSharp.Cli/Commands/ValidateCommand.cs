@@ -3,6 +3,7 @@ using Spectre.Console.Cli;
 using VcrSharp.Cli.Helpers;
 using VcrSharp.Core.Config;
 using VcrSharp.Core.Parsing;
+using VcrSharp.Core.Session;
 using VcrSharp.Core.Settings;
 
 namespace VcrSharp.Cli.Commands;
@@ -56,6 +57,17 @@ public class ValidateCommand : AsyncCommand<ValidateCommand.Settings>
 
             // Expand the config layer so Use/preset/macro references are validated too.
             commands = PresetResolver.ResolveWithDiscovery(commands, settings.TapeFile);
+
+            // Apply the settings the way a recording would, so a bad value or an out-of-range
+            // setting fails here instead of passing validation and failing (or misbehaving) at record time.
+            var settingErrors = SessionOptions.FromCommands(commands).Validate();
+            if (settingErrors.Count > 0)
+            {
+                AnsiConsole.MarkupLine("[bold red]Error:[/] Invalid settings:");
+                foreach (var error in settingErrors)
+                    AnsiConsole.MarkupLineInterpolated($"  [red]✗[/] {error}");
+                return 1;
+            }
 
             AnsiConsole.MarkupLineInterpolated($"[green]✓[/] Successfully parsed {commands.Count} command(s)");
             AnsiConsole.WriteLine();

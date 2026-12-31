@@ -33,6 +33,9 @@ public class CaptureCommand : AsyncCommand<CaptureCommand.Settings>
             // Build the command list (Set… + Output + Exec) and derive session options.
             var commands = CommandListBuilder.BuildCaptureCommands(settings, outputPath);
             var options = SessionOptions.FromCommands(commands);
+            var settingErrors = options.Validate();
+            if (settingErrors.Count > 0)
+                throw new InvalidOperationException("Invalid settings: " + string.Join("; ", settingErrors));
 
             RecordingSession.Result? result = null;
             await AnsiConsole.Status()

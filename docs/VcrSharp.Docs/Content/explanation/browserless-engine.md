@@ -79,46 +79,57 @@ Here is the engine's SGR attribute model rendered straight to SVG — reverse, d
 overline, underline, and conceal, plus the bold/italic combinations — every attribute parsed from the
 shell's byte stream and drawn from the cell grid, with no browser anywhere in the path:
 
-<VcrTape src="../demos/vt-styles.svg" />
+<VcrTape src="../demos/sgr-styles.svg" />
+
+### Glyphs the font never had to supply
+
+Styling is only half of fidelity; the other half is shape. Box-drawing, block-element, and powerline
+glyphs are how prompts and TUIs draw their frames, separators, and bars — and a viewer can't be relied on
+to have a font with those code points. So the SVG renderer doesn't depend on one. When `VtScreen` reports
+a cell holding one of those glyphs, the renderer **draws it as a vector path** rather than as a typeset
+character. The line segments, corners, shaded blocks, and powerline arrows are computed from the cell's
+geometry, so they tile seamlessly into solid borders and bars regardless of which font the viewer happens
+to have. (Ordinary text characters still ride on the named font family; only these structural glyphs are
+synthesized as paths.)
+
+That is what keeps the structure of SVG output font-independent. The separators and branch symbol of a
+powerline prompt render identically whether or not the machine viewing the SVG has a patched Nerd Font installed:
+
+<VcrTape src="../demos/powerline.svg" />
 
 ## Conformance, and a deliberately narrow scope
 
 Claiming a terminal engine is correct is easy; proving it is the work. `VtScreen` is conformance-tested
 against a **vendored copy of the libvterm corpus** — the test suite from neovim's terminal library, used
-under its MIT license — which is 43 `.test` files of assertions about what the grid should contain after
-a given byte stream.
+under its MIT license — a set of `.test` files of assertions about what the grid should contain after a
+given byte stream.
 
-The current scoreboard is honest about where the engine stands: roughly **92% of the grid-observable
-assertions pass, with zero crashes**. The zero-crashes part is enforced as a hard fuzz gate — no matter
-how pathological the input, the engine must not fall over, because real shells and broken programs emit
-genuinely strange byte sequences. The largest remaining gap is **true reflow on resize** (re-wrapping
-existing content when the column count changes), which is deliberately deferred.
+The test run regenerates a scoreboard rather than freezing a number into prose: see
+`docs/vt-conformance-scoreboard.md` in the repository for the current count of corpus files and the
+share of grid-observable assertions that pass. Those figures drift as assertions are enabled, so the live
+scoreboard — not this page — is the source of truth. What does not drift is the **zero-crashes**
+guarantee: it's enforced as a hard fuzz gate, so no matter how pathological the input, the engine must
+not fall over, because real shells and broken programs emit genuinely strange byte sequences. The largest
+remaining gap is **true reflow on resize** (re-wrapping existing content when the column count changes),
+which is deliberately deferred.
 
 That deferral reflects a scope philosophy worth stating plainly: **VCR# is trying to match the behavior
 needed for playback rendering, not to be a daily-driver terminal emulator.** A terminal you live in all
 day has to handle decades of edge cases that almost never appear in a short, scripted demo. VCR# instead
 targets the documented and source-confirmed behavior that actually shows up when you record a tape, and
-draws the line where chasing the long tail would cost far more than it returns. The 92% figure is not a
-goal we're embarrassed by — it's a measured statement of exactly which terminal behaviors VCR# renders
+draws the line where chasing the long tail would cost far more than it returns. The scoreboard isn't a
+number to be embarrassed by — it's a measured statement of exactly which terminal behaviors VCR# renders
 faithfully today.
 
 ## Never missing a frame
 
-There is a subtlety in how the grid becomes frames. A drain thread reads the pseudo-terminal's output and
-takes a snapshot of the grid **after every chunk of bytes**, then de-duplicates snapshots by a content
-fingerprint so identical grids don't produce redundant frames.
-
-The reason for snapshotting on every chunk rather than sampling on a timer is that TUI applications
-produce transient states — a spinner frame, a progress bar tick, a menu that flashes open and closed.
-Periodic sampling would inevitably land between those states and miss them, so the recording would look
-subtly different from the real run. Snapshotting on every output chunk means VCR# **never misses a
-frame**: every distinct grid the shell produced is a candidate frame, and the fingerprint discards only
-the truly redundant ones.
-
-The same care applies in the other direction. When a tape sends keystrokes to an interactive app, the key
-presses are paced at roughly 24 ms apart, giving the app time to redraw between keys. Fire keystrokes too
-fast and a TUI's render lags behind the input; pacing them keeps the captured frames matching what a human
-typing at speed would have seen.
+There is a subtlety in how the grid becomes frames. Capture is **event-driven**: a drain thread snapshots
+the grid after every chunk of bytes the shell writes and keeps each snapshot that differs from the last,
+rather than sampling on a timer that could land between two transient TUI states. Input is paced to match,
+so an interactive app has time to redraw between key presses.
+[How capture decides a recording is finished](xref:docs.explanation.capture-finishes) covers that model in
+full — the capture loop, input pacing, how the end of a recording is detected, and how the captured frames
+are resampled for each output format.
 
 ## What "browserless" buys you
 
@@ -127,7 +138,8 @@ Dropping the browser is not just an internal cleanup — it changes what the too
 - **No terminal server, no browser to install.** The two heaviest dependencies are simply gone. You
   install the .NET tool and that's it for the engine.
 - **SVG output needs nothing external at all.** Because the SVG renderer emits text and draws box, block,
-  and powerline glyphs as vector paths, it doesn't even need a font installed, let alone FFmpeg. This is
+  and powerline glyphs as vector paths, it needs no font on the machine that renders it, let alone FFmpeg;
+  the text is drawn by the viewer in its own monospace font. This is
   why the documentation reaches for SVG in first-run and no-setup examples.
 - **FFmpeg is the only external binary, and only sometimes.** It's required exclusively for the animated
   raster formats — `.gif`, `.mp4`, and `.webm`. SVG, PNG, and frame-directory output are produced entirely
@@ -154,14 +166,13 @@ That single seam — call it the PTY launch — is the entire surface area of pl
 small is deliberate: it means a tape renders the same everywhere, and a bug in the engine is a bug
 everywhere rather than a Windows-only or Unix-only mystery.
 
-## Where to go next
+## See also
 
-This page is the "why." For the concrete knobs and facts:
-
-- The [configuration options reference](xref:docs.reference.configuration-options) lists every `Set`
-  setting, including the timing values (`InactivityTimeout`, `MaxWaitForInactivity`, `StartupDelay`) that
-  govern how the capture decides a command has finished.
-- The [CLI commands reference](xref:docs.reference.cli-commands) covers `vcr` and its subcommands.
-- The companion explanation, [how interactive recording works](xref:docs.explanation.interactive-recording),
-  describes the same engine run in reverse — capturing your keystrokes to author a tape instead of playing
-  one back.
+- [How capture decides a recording is finished](xref:docs.explanation.capture-finishes) — the companion
+  explanation of how the event-driven capture decides output has settled and the recording is done.
+- [Output formats](xref:docs.reference.output-formats) — which formats are produced in-process (SVG, PNG,
+  frames) and which reach for FFmpeg (GIF, MP4, WebM), with the transparency matrix.
+- [How interactive recording works](xref:docs.explanation.interactive-recording) — the same engine run in
+  reverse, capturing your keystrokes to author a tape instead of playing one back.
+- [Configuration options](xref:docs.reference.configuration-options) — every `Set` setting, including the
+  timing values (`InactivityTimeout`, `MaxWaitForInactivity`) the capture uses to detect the end of a recording.

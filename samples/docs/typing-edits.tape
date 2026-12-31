@@ -1,5 +1,6 @@
 # Demonstrates Type + arrow keys + Backspace + Home (the typo-correction pattern).
-# Matches the "Complete Code" block in tutorials/typing-demo.md (Monokai, 100x30).
+# Mirrors the "Complete tape" block in tutorials/typing-demo.md (Monokai, 100x30); this sample
+# pulls shared settings from `Use doc` instead of spelling them all out.
 # Used in: tutorials/typing-demo.md and explanation/interactive-recording.md
 Output "typing-edits.svg"
 

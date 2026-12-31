@@ -1,46 +1,47 @@
 ---
 title: "Getting Started"
-description: "Record your first terminal recording with VCR# — no browser, no extra tools."
+description: "Record your first terminal recording with VCR# in about five minutes — no browser, no extra tools."
 uid: "docs.tutorials.getting-started"
 order: 1000
 ---
 
-In this tutorial we'll create our first terminal recording with VCR#. We'll install the tool, write a short tape
-file, and run it to produce an animated SVG of a shell command. It takes about five minutes, and every step succeeds.
+In this tutorial you create your first terminal recording with VCR#. You install the tool, write a short tape
+file, validate it, and run it to produce an animated SVG of a shell command. It takes about five minutes, and
+every step succeeds.
 
-By the end we'll have an SVG showing `Hello, VCR#!` appearing in a terminal.
+By the end you have an SVG showing `Hello, VCR#!` appearing in a terminal.
 
 > [!NOTE]
 > This first recording needs **no browser and no extra tools**. VCR# runs the shell in-process and renders SVG
-> directly, so all we need is the .NET runtime. FFmpeg comes later, only if we want a GIF or video.
+> directly, so all you need is the .NET SDK. FFmpeg comes later, only if you want a GIF or video.
 
 ## Install VCR#
 
-VCR# ships as a .NET global tool. We need the **.NET 10** runtime installed, then:
+VCR# ships as a .NET global tool. You need the **.NET 10 SDK** installed (the `dotnet tool` command is part of the SDK), then:
 
-```bash
+```powershell
 dotnet tool install --global vcr
 ```
 
-That's everything we need for SVG output. (FFmpeg is only required later for GIF, MP4, or WebM — see the final
+That's everything you need for SVG output. (FFmpeg is only required later for GIF, MP4, or WebM — see the final
 step.)
 
-Let's verify the install by listing the built-in themes:
+Verify the install by listing the built-in themes:
 
-```bash
+```powershell
 vcr themes
 ```
 
-We should see a table of theme names with their background and foreground colors, including `Dracula`, which we'll
-use next. If `vcr` isn't found, confirm the .NET tools directory is on our `PATH` and try a new shell.
+You should see a table of theme names with their background and foreground colors, including `Dracula`, which you
+use next. If `vcr` isn't found, confirm the .NET tools directory is on your `PATH` and try a new shell.
 
 ## Write the tape
 
-A *tape* is a small script that tells VCR# what to type and record. Create a file named `hello.tape` with this
+A *tape* is a small script that tells VCR# what to type and record. Create a file named `demo.tape` with this
 content:
 
 ```tape
-Output hello.svg
+Output demo.svg
 
 Set Cols 80
 Set Rows 20
@@ -53,27 +54,45 @@ Sleep 1s
 
 Each line, briefly:
 
-- `Output hello.svg` — the file VCR# will write (SVG, so no FFmpeg needed).
+- `Output demo.svg` — the file VCR# will write (SVG, so no FFmpeg needed).
 - `Set Cols 80` / `Set Rows 20` — the terminal size: 80 columns by 20 rows.
 - `Set Theme "Dracula"` — the color scheme.
 - `Type "echo 'Hello, VCR#!'"` — types the command, character by character.
 - `Enter` — presses Enter to run it.
 - `Sleep 1s` — pauses one second so the output stays on screen.
 
+> [!TIP]
+> `Set` lines must appear before any action command like `Type` or `Enter`. The blank lines are optional — they
+> just group the settings apart from the actions.
+
+## Validate the tape
+
+Before recording, check that the tape parses cleanly:
+
+```powershell
+vcr validate demo.tape
+```
+
+`validate` parses the tape and resolves any config, then prints a table of command counts — but records nothing.
+It's your safety net for syntax: if you mistyped a command or setting name, you get a clear error (often with a
+"Did you mean…?" suggestion) in a second, instead of waiting for a recording to fail. It checks that the tape
+parses, not that its values make sense, so a table with no errors means the tape is ready to try.
+
 ## Run it
 
 Now run VCR# against the tape:
 
-```bash
-vcr hello.tape
+```powershell
+vcr demo.tape
 ```
 
-VCR# launches a real shell in-process, types our commands, records the output, and writes `hello.svg`. This
-finishes quickly — there's no browser to start and nothing to encode for SVG.
+VCR# launches a real shell in-process, types your commands, records the output, and writes `demo.svg`. There's
+no browser to start and nothing to encode for SVG. After the last command VCR# waits for the output to go quiet —
+about five seconds by default — so the run takes a few seconds longer than the tape itself.
 
 ## View the result
 
-Open `hello.svg` in any browser or image viewer. We'll see the command typed out and its result appear, like this:
+Open `demo.svg` in any browser or image viewer. You see the command typed out and its result appear, like this:
 
 <VcrTape src="../demos/hello-world.svg" />
 
@@ -83,21 +102,22 @@ feel.
 
 ## Next: render a GIF
 
-To produce a GIF instead, change one line in `hello.tape`:
+To produce a GIF instead, change one line in `demo.tape`:
 
 ```tape
-Output hello.gif
+Output demo.gif
 ```
 
-Then run `vcr hello.tape` again to write `hello.gif`.
+Then run `vcr demo.tape` again to write `demo.gif`.
 
 > [!NOTE]
-> GIF, MP4, and WebM output is encoded with **FFmpeg**, so it must be installed and on our `PATH` for those
+> GIF, MP4, and WebM output is encoded with **FFmpeg**, so it must be installed and on your `PATH` for those
 > formats. SVG and PNG need nothing extra.
 
-## Where to next
+## See also
 
-- <xref:docs.tutorials.typing-demo> — build a richer demo with navigation and editing.
-- <xref:docs.tutorials.exec-commands> — record the output of a real command with `Exec`.
-- <xref:docs.reference.tape-syntax> — the full list of tape commands.
-- <xref:docs.how-to.quick-capture> — record a one-off command without writing a tape.
+- [Build a typing demo](xref:docs.tutorials.typing-demo) — build a richer demo with navigation and editing.
+- [Capture real command output with Exec](xref:docs.tutorials.exec-commands) — record what a real command prints.
+- [Quick capture](xref:docs.how-to.quick-capture) — record a one-off command without writing a tape.
+- [Tape syntax reference](xref:docs.reference.tape-syntax) — the full list of tape commands.
+- [CLI commands reference](xref:docs.reference.cli-commands) — every `vcr` verb and its options.

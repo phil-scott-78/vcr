@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    vcrdemo — the deterministic demo app the documentation tapes drive.
+
+    It is NOT shipped with the `vcr` tool; it exists only to produce reproducible,
+    paced terminal output for the docs recordings. The docs tapes invoke it through
+    a "demo" macro in samples/docs/vcr.toml that runs this project with the no-build
+    flag, and scripts/render-docs-samples.ps1 builds it first so that stays safe.
+
+    Every subcommand takes seed/delay/steps options so a recording is byte-stable.
+    Output defaults to the 16 ANSI colors so a theme can repaint it; pass the colors
+    option (256 or truecolor) where a wider gamut is the point.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>vcrdemo</AssemblyName>
+    <RootNamespace>VcrSharp.Demo</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Spectre.Console.Cli is not trim-compatible. -->
+    <IsTrimmable>false</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" Version="0.53.0" />
+    <PackageReference Include="Spectre.Console.Cli" Version="0.53.0" />
+  </ItemGroup>
+
+</Project>

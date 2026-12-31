@@ -1,11 +1,12 @@
-# One tape, rendered for the docs as SVG. The same tape can declare additional
-# Output lines (Output demo.gif / demo.mp4 / demo.webm) to emit every format at
-# once; only the SVG is embedded here because SVG needs no FFmpeg.
+# One tape -> every format. SVG/PNG need no external tools; GIF needs FFmpeg.
 # Used in: how--to/multiple-formats.md
 Output "multiple-formats.svg"
+Output "multiple-formats.gif"
+Output "multiple-formats.png"
 
 Use doc
-Set Cols 100
-Set Rows 12
+Set TransparentBackground false
+Set Cols 88
+Set Rows 10
 
-Run "echo 'one .tape -> SVG, GIF, MP4, WebM'"
+Run "echo 'one .tape -> SVG, GIF, MP4, WebM, PNG'"

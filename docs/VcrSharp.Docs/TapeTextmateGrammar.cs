@@ -72,7 +72,7 @@ internal static class TapeTextmateGrammar
                                       },
                                       "set-command": {
                                         "name": "meta.command.set.tape",
-                                        "match": "\\b(Set)\\s+(Width|Height|Cols|Rows|FontSize|FontFamily|LetterSpacing|LineHeight|Framerate|PlaybackSpeed|LoopOffset|MaxColors|Theme|Padding|Margin|MarginFill|WindowBarSize|BorderRadius|CursorBlink|TransparentBackground|Shell|WorkingDirectory|TypingSpeed|WaitTimeout|WaitPattern|InactivityTimeout|StartWaitTimeout|StartBuffer|EndBuffer)\\s+(.+)$",
+                                        "match": "\\b(Set)\\s+(Cols|Rows|FitToContent|FontSize|FontFamily|LetterSpacing|LineHeight|Framerate|PlaybackSpeed|LoopOffset|MaxColors|LoopCount|Loop|Theme|Padding|CursorBlink|DisableCursor|TransparentBackground|SvgIntrinsicSize|SvgMetadata|Mode|Size|Shell|WorkingDirectory|TypingSpeed|WaitTimeout|InactivityTimeout|MaxWaitForInactivity|StartWaitTimeout|StartBuffer|EndBuffer|HoldDuration|StartupDelay|ScreenshotWaitForInactivity|ScreenshotInactivityTimeout|StaticOutput)\\s+(.+)$",
                                         "captures": {
                                           "1": {
                                             "name": "keyword.control.set.tape"

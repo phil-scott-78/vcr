@@ -1,9 +1,14 @@
-# Shared "house style" for the documentation demo tapes.
+# Shared configuration for the documentation demo tapes.
 #
-# Every tape under samples/docs/ pulls this in with `Use doc` and then overrides
-# only what makes it distinct (theme, grid size, typing speed, ...). This is the
-# same preset workflow documented in how--to/presets.md and reference/vcr-toml.md,
-# so the docs samples now dogfood the feature they describe.
+# Every tape under samples/docs/ pulls in [preset.doc] with `Use doc` and then
+# overrides only what makes it distinct (theme, grid size, typing speed, ...). This is
+# the same preset workflow documented in how--to/presets.md and
+# reference/vcr-toml.md, so the docs samples dogfood the feature they describe.
+#
+# The [macro] section lets a tape drive the vcrdemo sample app (samples/Demo) with
+# `Exec demo <subcommand>` instead of a fragile shell one-liner. The render script
+# (scripts/render-docs-samples.ps1) builds vcrdemo first, so the macro's `--no-build`
+# is always safe.
 #
 # Discovered automatically: VCR# walks up from each tape's directory looking for a
 # file named `vcr.toml`, so no flag or path argument is needed.
@@ -12,3 +17,15 @@
 theme = "Dracula"             # most demos use Dracula; per-tape Set Theme overrides
 transparentBackground = true  # embeds sit on the docs page's own terminal chrome
 endBuffer = 2s                # hold the final frame for 2s instead of a trailing Sleep
+
+# Demonstrates `inherits`: `wide` is `doc` plus a roomier grid. Used by the sizing demos.
+[preset.wide]
+inherits = "doc"
+cols = 100
+rows = 26
+
+[macro]
+# `Exec demo table`                 -> dotnet run ... -- table
+# `Exec demo "emit --lines 20"`     -> dotnet run ... -- emit --lines 20   (quote multi-flag args)
+# {0} is the macro argument; quote it when it contains spaces/flags.
+demo = "dotnet run --no-build --project ../Demo -- {0}"

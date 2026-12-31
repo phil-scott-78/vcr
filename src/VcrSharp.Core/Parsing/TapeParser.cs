@@ -369,8 +369,7 @@ public class TapeParser
         "Framerate", "PlaybackSpeed", "LoopOffset", "MaxColors", "Loop", "LoopCount",
 
         // Styling
-        "Theme", "Padding", "Margin", "MarginFill", "WindowBarSize",
-        "BorderRadius", "CursorBlink", "DisableCursor", "TransparentBackground",
+        "Theme", "Padding", "CursorBlink", "DisableCursor", "TransparentBackground",
         "SvgIntrinsicSize", "SvgMetadata",
 
         // Capture + sizing (the two clear front-ends over StaticOutput/FitToContent)

@@ -142,26 +142,6 @@ public class SessionOptions
     public int Padding { get; set; }
 
     /// <summary>
-    /// Gets or sets the margin in pixels around the recording.
-    /// </summary>
-    public int Margin { get; set; }
-
-    /// <summary>
-    /// Gets or sets the margin fill color or image path.
-    /// </summary>
-    public string? MarginFill { get; set; }
-
-    /// <summary>
-    /// Gets or sets the window bar size in pixels.
-    /// </summary>
-    public int WindowBarSize { get; set; } = 30;
-
-    /// <summary>
-    /// Gets or sets the border radius in pixels.
-    /// </summary>
-    public int BorderRadius { get; set; }
-
-    /// <summary>
     /// Gets or sets whether the cursor should blink.
     /// </summary>
     public bool CursorBlink { get; set; } = true;
@@ -378,15 +358,6 @@ public class SessionOptions
         if (Padding < 0)
             errors.Add("Padding must be non-negative");
 
-        if (Margin < 0)
-            errors.Add("Margin must be non-negative");
-
-        if (BorderRadius < 0)
-            errors.Add("BorderRadius must be non-negative");
-
-        if (WindowBarSize <= 0)
-            errors.Add("WindowBarSize must be greater than 0");
-
         if (string.IsNullOrWhiteSpace(Shell))
             errors.Add("Shell must be specified");
 
@@ -527,18 +498,6 @@ public class SessionOptions
                 break;
             case "padding":
                 options.Padding = Convert.ToInt32(value);
-                break;
-            case "margin":
-                options.Margin = Convert.ToInt32(value);
-                break;
-            case "marginfill":
-                options.MarginFill = value.ToString();
-                break;
-            case "windowbarsize":
-                options.WindowBarSize = Convert.ToInt32(value);
-                break;
-            case "borderradius":
-                options.BorderRadius = Convert.ToInt32(value);
                 break;
             case "cursorblink":
                 options.CursorBlink = Convert.ToBoolean(value);

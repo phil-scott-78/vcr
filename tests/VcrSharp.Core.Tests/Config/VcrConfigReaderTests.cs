@@ -69,12 +69,12 @@ public class VcrConfigReaderTests
             [preset.doc]
             theme = "one dark"   # inline comment
 
-            marginFill = "#ff0000"
+            fontFamily = "Cascadia #1"
             """;
 
         var doc = VcrConfigReader.Parse(toml).Presets["doc"];
         doc.Settings["theme"].ShouldBe("one dark");
-        doc.Settings["marginFill"].ShouldBe("#ff0000");
+        doc.Settings["fontFamily"].ShouldBe("Cascadia #1");
     }
 
     [Fact]

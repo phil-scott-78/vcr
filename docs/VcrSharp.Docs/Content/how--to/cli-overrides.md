@@ -9,7 +9,7 @@ You can override tape settings and add output targets at the command line, so on
 
 Two repeatable flags do the work on the default `vcr <tape>` verb:
 
-- `--set KEY=VALUE` overrides a setting (it replaces the tape's `Set KEY …`, with a few differences in how the value is written — see below).
+- `--set KEY=VALUE` overrides a setting (the equivalent of a tape `Set KEY VALUE`, replacing the tape's own).
 - `-o`/`--output FILE` appends an extra `Output` target.
 
 ## Override a setting with --set
@@ -21,12 +21,11 @@ vcr demo.tape --set Theme=Dracula
 vcr demo.tape --set Theme=Monokai --set Cols=120 --set Rows=30
 ```
 
-`--set` behaves differently from a tape `Set` line in four ways:
+`--set` behaves differently from a tape `Set` line in three ways:
 
 - **Case-insensitive key.** `--set theme=Nord` and `--set Theme=Nord` are the same setting. Theme names are case-insensitive too, but spacing matters: `"One Dark"` (or `"one dark"`), not `OneDark`.
 - **It overrides the matching tape `Set`.** If the tape already declares `Set Theme "One Dark"`, then `--set Theme=Dracula` wins.
 - **It is exempt from the once-only and ordering rules.** A tape `Set` must appear before any action command and cannot be duplicated; `--set` has neither restriction, because it is applied after the tape is parsed. (If you repeat the same key, the first `--set` wins.)
-- **It is not validated.** The tape parser rejects an unknown `Set` name; `--set` does not. A misspelled key, or a removed setting such as `Width`, `Height`, `WaitPattern`, or `CssVariables`, is **silently ignored** — the recording succeeds with the setting unchanged. Check spelling if an override seems to do nothing.
 
 > [!TIP]
 > Quote any value that contains spaces. Multi-word theme names need quotes around the whole `KEY=VALUE` pair: `--set Theme="Gruvbox Dark"`.
@@ -41,14 +40,12 @@ When the same setting is specified in more than one place, the highest-precedenc
 
 So `--set` always wins, then the tape's own configuration (including any preset it pulls in via `Use`), then the defaults documented in [Configuration Options](xref:docs.reference.configuration-options).
 
-> [!CAUTION]
-> Duration values are written differently on the command line. A tape accepts `Set WaitTimeout 30s`, but `--set` passes the raw text to .NET's `TimeSpan` parser, so unit suffixes fail (`--set WaitTimeout=30s` stops with "String '30s' was not recognized as a valid TimeSpan") and a bare integer means **days**. Write durations as `hh:mm:ss`:
+> [!NOTE]
+> A `--set KEY=VALUE` is parsed and validated exactly like a tape `Set KEY VALUE`, before the shell launches:
 >
-> ```powershell
-> vcr demo.tape --set WaitTimeout=00:00:30 --set InactivityTimeout=00:00:02
-> ```
->
-> The one exception is `TypingSpeed`, which takes bare milliseconds (`--set TypingSpeed=80`). Other invalid values (for example `--set Cols=wide`) stop the run with a conversion error. See [Duration Parsing](xref:docs.reference.duration-parsing).
+> - A misspelled or removed key stops the run with a suggestion: `--set Bogus=1` fails with "Unknown setting name 'Bogus'. Did you mean 'Cols'?".
+> - Values use tape syntax, so durations take units: `--set WaitTimeout=30s`. A bare number on a duration setting means seconds (milliseconds for `TypingSpeed`) — see [Duration Parsing](xref:docs.reference.duration-parsing).
+> - A value of the wrong shape (`--set Cols=wide`) or out of range (`--set Cols=0`) is rejected with a message naming the setting.
 
 ## Append an output with -o/--output
 

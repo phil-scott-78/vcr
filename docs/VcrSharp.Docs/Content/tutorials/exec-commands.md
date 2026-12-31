@@ -43,7 +43,7 @@ Create the tape file and run `vcr` from inside that project folder, so `dotnet b
 Create a tape file called `exec-demo.tape`:
 
 ```tape
-Output "exec-demo.svg"
+Output exec-demo.svg
 
 Set Theme "Dracula"
 Set Cols 80
@@ -51,10 +51,6 @@ Set Rows 12
 
 Exec "dotnet --version"
 ```
-
-> [!NOTE]
-> The output path is quoted because it contains a hyphen. An unquoted path may only contain letters, digits, `_`,
-> `.`, `/`, and `\`.
 
 Record it:
 
@@ -97,7 +93,7 @@ Any `Type` or key commands later in the tape go to that running program.
 A tape can have more than one `Exec`. Update `exec-demo.tape`:
 
 ```tape
-Output "exec-demo.svg"
+Output exec-demo.svg
 
 Set Theme "Dracula"
 Set Cols 100
@@ -130,14 +126,14 @@ identical:
 
 ## Step 4: Hold the recording until the output has appeared
 
-By default the recording ends once the screen has been quiet for a few seconds. A build that pauses silently for
+By default VCR# decides the output is finished once the screen has been quiet for a few seconds. A build that pauses silently for
 longer than that — while it restores packages, say — could be cut off early. `Wait` closes that gap: it holds the
 tape until a pattern appears on screen.
 
 Add a `Wait` after the `Exec` lines:
 
 ```tape
-Output "exec-demo.svg"
+Output exec-demo.svg
 
 Set Theme "Dracula"
 Set Cols 100
@@ -155,16 +151,16 @@ Record it:
 vcr exec-demo.tape
 ```
 
-The `Wait@60s /Build succeeded/` line holds the tape until the text `Build succeeded` is visible on screen,
+The `Wait@60s /Build succeeded/` line holds the tape until the text `Build succeeded` has appeared in the output,
 for up to 60 seconds, and then `Sleep 1s` lets the result rest before the recording finishes. Three details matter
 here:
 
 - The pattern between slashes is a .NET regular expression and is **case-sensitive**.
 - Without `@60s`, a `Wait` gives up after 15 seconds and the recording fails with a timeout error. A build can easily
   take longer than that, which is why this tape raises the limit.
-- A `Wait` also returns as soon as the `Exec` command has exited, whether or not the pattern appeared. So a failed
-  build does not hang the recording — but it does not fail it either. Open the SVG and check that it shows what you
-  expect.
+- If the `Exec` command exits and the pattern never appeared, the `Wait` fails the recording straight away with
+  "the process exited before pattern … appeared". So a failed build stops the recording with a clear error instead
+  of hanging until the timeout or producing an SVG of the wrong output.
 
 For everything else `Wait` can do, see [How to wait for output](xref:docs.how-to.waiting).
 

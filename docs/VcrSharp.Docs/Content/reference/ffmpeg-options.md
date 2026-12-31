@@ -89,39 +89,35 @@ No bitrate, CRF, or preset arguments are passed; FFmpeg's defaults for each enco
 ```
 
 For MP4 and WebM, the `pad` term rounds the frame up to even dimensions, and `<bg>` is the theme's
-background color. The padding strip (at most one pixel on the right and bottom) is that opaque color
-even when `TransparentBackground` is `true`.
+background color. In a transparent WebM the padding strip (at most one pixel on the right and
+bottom) is that opaque color.
 
 ## How tape settings map to FFmpeg
 
 | Setting | Effect on the FFmpeg run |
 |---------|--------------------------|
-| `Framerate` | The `fps=<Framerate>` filter term. No separate `-r` flag is passed. Default 50. |
-| `PlaybackSpeed` | The `setpts=PTS/<PlaybackSpeed>` filter term — `2.0` plays twice as fast. A value `≤ 0` is replaced with `1.0`. Default 1.0. Applies to GIF/MP4/WebM only; SVG output ignores `PlaybackSpeed`. |
-| `MaxColors` | GIF `palettegen` `max_colors`, raised to 4 when lower. **GIF only.** |
+| `Framerate` | The `fps=<Framerate>` filter term. No separate `-r` flag is passed. 1–120, default 50. |
+| `PlaybackSpeed` | The `setpts=PTS/<PlaybackSpeed>` filter term — `2.0` plays twice as fast. Must be greater than 0. Default 1.0. Applies to GIF/MP4/WebM only; SVG output ignores `PlaybackSpeed`. |
+| `MaxColors` | GIF `palettegen` `max_colors`, 1–256, raised to 4 when lower. **GIF only.** |
 | `Loop` / `LoopCount` | The GIF `-loop` argument. No effect on MP4 or WebM. |
-| `LoopOffset` | Accepted; currently has no effect. |
+| `EndBuffer` | No FFmpeg argument: it lengthens the `duration` of the final frame in `frames.txt`. |
+| `LoopOffset` | Deprecated; has no effect. |
 | `Theme` | Supplies `<bg>` for the MP4/WebM `pad` color (and the colors drawn into every frame). |
-| `TransparentBackground` | Changes the PNG frames FFmpeg receives, not the arguments: frames are drawn without a background fill. See [Transparency](#transparency). |
+| `TransparentBackground` | Changes the PNG frames FFmpeg receives, not the arguments, and only for WebM. See [Transparency](#transparency). |
 | `Padding`, `FontSize`, `FontFamily`, `Cols`, `Rows` | Change the size and content of the PNG frames; no FFmpeg argument. |
 
-None of these values is range-checked before being placed in the arguments. For every setting and
+Out-of-range values are rejected before recording starts. For every setting, its range and
 its default, see [Configuration options](xref:docs.reference.configuration-options).
 
 ## Transparency
 
-With `Set TransparentBackground true`, the input frames are RGBA PNGs with a transparent background.
-VCR# passes no arguments to control how each encoder treats that alpha, so the result is the
-encoder's own behavior:
+`TransparentBackground` never changes the FFmpeg arguments; it changes the PNG frames VCR# feeds in.
 
-| Format | Result with `TransparentBackground true` |
-|--------|------------------------------------------|
-| `.webm` | Alpha is preserved (`yuva420p`). |
-| `.gif` | Not composited onto the theme background. A test encode produced a GIF whose background pixels are transparent. |
-| `.mp4` | Not composited onto the theme background. `yuv420p` has no alpha, and a test encode with the `Default` theme (`#1e1e1e`) produced a near-black background (`#020202`). |
-
-For `.gif` and `.mp4`, keep `TransparentBackground false` so the theme background is drawn into
-each frame.
+| Format | Frames with `TransparentBackground true` | Result |
+|--------|------------------------------------------|--------|
+| `.webm` | RGBA, no background fill | Transparent video (`yuva420p`). |
+| `.gif` | Always filled with the theme background | Opaque. The setting has no effect. |
+| `.mp4` | Always filled with the theme background | Opaque. The setting has no effect. |
 
 ## Looping
 

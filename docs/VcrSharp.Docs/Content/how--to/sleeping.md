@@ -15,7 +15,7 @@ Add fixed-duration pauses to your recordings for pacing and readability. Unlike 
 Sleep <duration>
 ```
 
-Write a duration as a number with a unit suffix. A bare number also parses (as seconds), but prefer the unit — see below.
+Write a duration as a number with a unit suffix, or as a bare number of seconds.
 
 ### Duration units
 
@@ -29,26 +29,19 @@ Sleep 2s       # 2 seconds
 Sleep 1m       # 1 minute
 ```
 
-## The bare-number rule (and the traps it sets)
+## The bare-number rule
 
-In **tape commands** — `Sleep`, `Type@speed`, and `Wait@timeout` — a bare number means **seconds**:
-
-```tape
-Sleep 1        # 1 SECOND  (same as Sleep 1s)
-Sleep 0.5      # 500 milliseconds
-Wait@2 /done/  # times out after 2 SECONDS
-```
-
-Three traps make an explicit unit the safer habit:
-
-- **A decimal needs a leading digit.** `Sleep 0.5` works; `Sleep .5` is a parse error.
-- **A bare number swallows a key name on the next line.** After a bare number the parser looks for a unit, so `Sleep 1` followed by a line such as `Enter` or `Down` fails with "Invalid duration unit: Enter". `Sleep 1s` has no such problem.
-- **`Set` durations use a different rule.** In a `Set` value (`Set WaitTimeout 5`), a bare integer means **days**, not seconds. Always write `Set WaitTimeout 5s`. The `m` unit is also not accepted in a `Set` value (`Set WaitTimeout 2m` is a parse error) — write `120s`. See [Duration parsing](xref:docs.reference.duration-parsing) for the full rules and every affected setting.
+Without a unit, a number means **seconds**. That holds for `Sleep`, for the `@` modifier on `Type`, keys and `Wait`, and for duration settings:
 
 ```tape
-Sleep 1s       # always safe
-Enter
+Set WaitTimeout 30   # 30 seconds (same as 30s)
+
+Sleep 1              # 1 second (same as Sleep 1s)
+Sleep .5             # 500 milliseconds
+Wait@2 /done/        # times out after 2 seconds
 ```
+
+The one exception is `Set TypingSpeed`, where a bare number means **milliseconds** (`Set TypingSpeed 80` is 80ms). An explicit unit is never wrong and reads more clearly, so the examples on this page use one. See [Duration parsing](xref:docs.reference.duration-parsing) for the full rules.
 
 ## When to use Sleep
 
@@ -65,6 +58,8 @@ Enter
 Wait
 Sleep 2s           # After output completes
 ```
+
+You do not need a trailing `Sleep` just to keep the last screen visible. The recording ends `EndBuffer` (default 1s) after its last moment of interest — the last screen change or the end of the tape's commands, whichever is later — so `Set EndBuffer 3s` holds the final frame for three seconds. A trailing `Sleep` still counts: the hold is added after it.
 
 Here is that pacing in action — note the pause after typing and the pause between commands:
 

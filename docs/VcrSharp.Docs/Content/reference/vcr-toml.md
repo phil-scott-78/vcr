@@ -42,11 +42,11 @@ and a macro `Exec` fails as an unknown macro.
 | Quoted string | `theme = "one dark"` | `"…"`, `'…'`, or `` `…` ``. The contents are taken literally — there is **no escape processing**, so `"C:\\out"` keeps both backslashes. |
 | Boolean | `transparentBackground = true` | `true` / `false`, case-insensitive. |
 | Duration | `waitTimeout = 5s` | Unquoted number plus `ms`, `s`, or `m`. |
-| Number or bare word | `cols = 82`, `mode = static`, `size = fit-height` | Kept as written and converted when the setting is applied. Unlike a tape, a hyphenated bare word needs no quotes. |
+| Number or bare word | `cols = 82`, `mode = static`, `size = fit-height` | Kept as written and converted when the setting is applied. |
 
-A number with no unit given to a duration setting follows the tape `Set` rules (a bare integer is
-**days**; `typingSpeed` is milliseconds), and a quoted duration such as `"5s"` fails when applied.
-See the [duration parsing reference](xref:docs.reference.duration-parsing).
+For a duration setting, a number with no unit is **seconds** (`typingSpeed`: milliseconds), and a
+quoted value with a unit (`"5s"`) or an `hh:mm:ss` value also works. See the
+[duration parsing reference](xref:docs.reference.duration-parsing).
 
 ### File errors
 
@@ -85,10 +85,12 @@ Three keys inside a preset are not settings — they control inheritance and out
 Every key other than `inherits`, `outDir`, and `output` is a **setting**, using the same names as
 the tape `Set` command (see [the configuration options reference](xref:docs.reference.configuration-options)).
 
-Setting **names** are checked only when a tape `Use`s the preset: an unknown key then fails with
-`Preset 'NAME' sets unknown setting 'KEY'`, both in `vcr validate` and when recording. An unknown
-key in a preset that no tape uses is never reported. Setting **values** are not checked at this
-stage; they are applied exactly as a tape `Set` would be.
+Preset settings are checked only when a tape `Use`s the preset; a problem in a preset that no tape
+uses is never reported. For a tape that does use it, both `vcr validate` and `vcr <tape>` report:
+
+- an unknown key — `Preset 'NAME' sets unknown setting 'KEY'`;
+- a value of the wrong type — `Invalid value 'wide' for setting 'cols'`;
+- an out-of-range value, under `Error: Invalid settings:`, by the same rules as a tape `Set`.
 
 ## `[macro]` section
 
@@ -105,11 +107,8 @@ template into a literal `Exec` command. The argument may be a quoted string to p
 For example, with `showcase = "dotnet run --no-build showcase {0}"` in `[macro]`, a tape line of
 `Exec showcase demo` expands to `Exec "dotnet run --no-build showcase demo"`.
 
-> [!CAUTION]
-> Line breaks in a tape are not significant. A macro `Exec` with **no** argument takes the next bare
-> word or string as its argument, including a special key on the following line: `Exec showcase`
-> followed by `Enter` runs the macro with the argument `Enter`. Rely on the fallback only when the
-> next token is a keyword command (`Type`, `Sleep`, `Set`, …) or the end of the tape.
+The argument must be on the same line as `Exec`. A macro `Exec` with nothing after the name on its
+line has no argument, whatever the next line holds.
 
 ## Placeholders at a glance
 

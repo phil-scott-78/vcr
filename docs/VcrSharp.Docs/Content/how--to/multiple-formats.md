@@ -24,18 +24,18 @@ animated raster/video (GIF, MP4, WebM). The format is chosen entirely by the **f
 | `.svg` | in-process | no | no | Docs, READMEs, embeds — scalable, searchable text, real alpha |
 | `.png` | in-process | no | yes | A single still frame (the final state), real alpha |
 | *(no extension)* | in-process | no | yes | Numbered PNG frames + `frames.txt` for your own pipeline |
-| `.gif` | FFmpeg | yes | yes | Maximum compatibility (GitHub, email); palette-limited, needs an opaque background |
-| `.mp4` | FFmpeg | yes | yes | Social media, presentations; small with good quality, needs an opaque background |
+| `.gif` | FFmpeg | yes | yes | Maximum compatibility (GitHub, email); palette-limited, always opaque |
+| `.mp4` | FFmpeg | yes | yes | Social media, presentations; small with good quality, always opaque |
 | `.webm` | FFmpeg | yes | yes | Web embedding; smallest files, **real transparency** |
 
 > [!TIP]
 > If you want output that works with zero extra installs, reach for **SVG** first — it needs neither FFmpeg
 > nor a monospace font, and it embeds cleanly in Markdown.
 
-> [!IMPORTANT]
-> `Set TransparentBackground true` is only supported for SVG, PNG, the frame directory, and WebM. GIF and MP4
-> do not composite onto the theme background, so a tape that also writes a `.gif` or `.mp4` should set
-> `TransparentBackground false`. See [Transparent backgrounds](xref:docs.how-to.transparency).
+> [!NOTE]
+> `Set TransparentBackground true` gives real transparency in SVG, PNG, the frame directory, and WebM. GIF
+> and MP4 are always rendered on the theme background, so one tape can set it and still write a `.gif` or
+> `.mp4` alongside the `.svg`. See [Transparent backgrounds](xref:docs.how-to.transparency).
 
 ## Generate Several Formats from One Tape
 
@@ -56,7 +56,8 @@ Enter
 Wait
 ```
 
-VCR# records once and writes all five files. The `.svg` and `.png` are produced with no external tools; the
+VCR# records once and writes all five files, all at the same pixel size: the `Cols` × `Rows` grid (80×24
+when unset) plus `Padding`. The `.svg` and `.png` are produced with no external tools; the
 `.gif`, `.mp4`, and `.webm` are encoded with FFmpeg. Here is the `.svg` from one such tape:
 
 <VcrTape src="../demos/multiple-formats.svg" />
@@ -123,8 +124,7 @@ magick -dispose previous (Get-ChildItem frames/frame-*.png | Sort-Object Name) o
 
 > [!NOTE]
 > `frames.txt` lists bare file names (`frame-00000.png`), which FFmpeg resolves relative to the manifest
-> itself. Keep the manifest next to the frames and point `-i` at it. A path with a hyphen must be quoted in
-> the tape: `Output "build-frames/"`.
+> itself. Keep the manifest next to the frames and point `-i` at it.
 
 This route is for when the built-in encoders are not enough — custom filters, a different codec, two-pass
 encoding, or stitching the frames into something else entirely.

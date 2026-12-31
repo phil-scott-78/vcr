@@ -58,7 +58,7 @@ Down@100ms      # Identical to plain `Down` — count is 1, so @speed does nothi
 ```
 
 > [!NOTE]
-> Write the unit on `@speed`. A bare number means seconds (`Down@0.5` is 500ms, `Down@2` is 2 seconds), and a decimal needs a leading digit — `Down@.5` is a parse error. See [duration parsing](xref:docs.reference.duration-parsing).
+> A bare number on `@speed` means seconds: `Down@.5` is 500ms and `Down@2` is 2 seconds. See [duration parsing](xref:docs.reference.duration-parsing).
 
 Slowing the gap between presses lets a selection visibly walk down a menu instead of jumping. Without `@speed`, repeats are spaced by the session's `TypingSpeed`.
 
@@ -104,7 +104,7 @@ Wait            # Wait for the shell prompt to come back
 
 ## Drive a TUI selection with arrows and Enter
 
-Most interactive prompts respond to arrow keys to move a selection and `Enter` to confirm. Launch the app with [`Exec`](xref:docs.tutorials.exec-commands), [`Wait`](xref:docs.how-to.waiting) for each prompt to appear, then move and confirm:
+Most interactive prompts respond to arrow keys to move a selection and `Enter` to confirm. Launch the app with [`Exec`](xref:docs.tutorials.exec-commands), [`Wait`](xref:docs.how-to.waiting) for each prompt to appear, then move and confirm. A `Wait /pattern/` fails the recording if the app exits before the pattern shows up, so a typo in a pattern surfaces as an error instead of a silently wrong demo:
 
 ```tape
 Exec "npm create vite@latest"

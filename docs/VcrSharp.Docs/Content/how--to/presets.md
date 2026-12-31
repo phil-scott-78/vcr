@@ -37,19 +37,20 @@ theme = "One Dark"
 cols = 82
 padding = 20
 transparentBackground = true
-typingSpeed = 40ms
+endBuffer = 5s
 outDir = "assets"          # Output becomes assets/<tape>.svg
 ```
 
 > [!NOTE]
 > Preset values use TOML types: quoted strings, `true`/`false`, durations (`5s`, `250ms`, `1.5m`),
 > or a bare number/word. This is a deliberate TOML **subset** — no arrays, inline tables, or dotted
-> keys beyond the section header. Always write the unit on a duration: as with a tape `Set`, a bare
-> integer on a duration setting means days (see [Duration parsing](xref:docs.reference.duration-parsing)).
+> keys beyond the section header. A bare number on a duration setting means seconds (milliseconds for
+> `typingSpeed`), the same as a tape `Set` — see [Duration parsing](xref:docs.reference.duration-parsing).
 
 > [!CAUTION]
 > An unknown setting key fails only at **resolve time** — that is, when a tape actually `Use`s the
 > preset, not when the file is parsed. A preset nobody uses can hide a typo'd key indefinitely.
+> Preset values are range-checked at the same point, along with the tape's own settings.
 
 ## 2. Replace the repeated Set lines with Use
 
@@ -60,7 +61,7 @@ Set Theme "One Dark"
 Set Cols 82
 Set Padding 20
 Set TransparentBackground true
-Set TypingSpeed 40ms
+Set EndBuffer 5s
 Output assets/hello.svg
 
 Type "echo hello"

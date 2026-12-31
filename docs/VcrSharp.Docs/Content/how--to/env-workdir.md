@@ -79,7 +79,7 @@ The session starts one directory up from where `vcr` was run (this demo is rende
 The path can be absolute or relative. A relative path is resolved against the process working directory at record time (typically where you run `vcr`), so prefer an absolute path when the recording must be reproducible from anywhere.
 
 > [!IMPORTANT]
-> The directory must exist, and nothing checks it ahead of time. [`vcr validate`](xref:docs.reference.cli-commands) only parses the tape, so it reports a tape with a missing `WorkingDirectory` as valid. The recording then fails when the shell is launched, with a generic launch error (on Windows, `CreateProcess (ConPTY child) failed`) that does not name the path. If you see that error, check `WorkingDirectory` first.
+> `WorkingDirectory` is **validated** — the directory must exist. If it does not, the run stops before the shell launches with `WorkingDirectory does not exist: <path>`. [`vcr validate`](xref:docs.reference.cli-commands) runs the same check, so you can confirm the path without recording. Because a relative path is resolved against the directory you run `vcr` from, validate from that same directory.
 
 ## Combining both
 
@@ -100,6 +100,6 @@ Here the build runs in the project directory and reads the configuration from th
 ## See also
 
 - [Tape syntax reference](xref:docs.reference.tape-syntax) — full grammar for `Env` and every `Set` setting.
-- [CLI commands](xref:docs.reference.cli-commands) — what `vcr validate` does and does not check.
+- [CLI commands](xref:docs.reference.cli-commands) — `vcr validate` and the checks it runs before recording.
 - [Run real commands with Exec](xref:docs.tutorials.exec-commands) — how the launch shape changes when a tape uses `Exec`.
 - [Configuration options](xref:docs.reference.configuration-options) — the complete list of `Set` settings and their defaults.

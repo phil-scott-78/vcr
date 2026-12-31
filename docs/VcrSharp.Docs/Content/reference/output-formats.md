@@ -26,8 +26,8 @@ A tape may declare several `Output` lines; every format is produced from one rec
 | `.svg` | SVG renderer (text/XML) | Yes, or one static frame with `Mode static` | Alpha | No | No |
 | `.png` | Raster renderer | No (final frame only) | Alpha | No | Yes |
 | no extension (directory) | Raster renderer → PNG sequence + `frames.txt` | Frame sequence | Alpha, per frame | No | Yes |
-| `.gif` | Raster frames → FFmpeg `palettegen`/`paletteuse` | Yes | Not composited — see [Transparency](#transparency) | **Yes** | Yes |
-| `.mp4` | Raster frames → FFmpeg `libx264` | Yes | Not composited — see [Transparency](#transparency) | **Yes** | Yes |
+| `.gif` | Raster frames → FFmpeg `palettegen`/`paletteuse` | Yes | Ignored — theme background | **Yes** | Yes |
+| `.mp4` | Raster frames → FFmpeg `libx264` | Yes | Ignored — theme background | **Yes** | Yes |
 | `.webm` | Raster frames → FFmpeg `libvpx-vp9` | Yes | Alpha | **Yes** | Yes |
 
 Common to all formats:
@@ -46,22 +46,20 @@ Common to all formats:
 
 ## Transparency
 
-`Set TransparentBackground true` (and `vcr snap`/`vcr capture --transparent-background`) stops the
-renderer from painting the theme background.
+`Set TransparentBackground true` (and `vcr snap`/`vcr capture --transparent-background`) asks the
+renderer not to paint the theme background.
 
 | Format | Result |
 | --- | --- |
-| `.svg` | Alpha — the background `<rect>` is omitted. |
-| `.png` | Alpha — RGBA PNG. |
-| directory (frames) | Alpha — each PNG frame is RGBA. |
-| `.webm` | Alpha — VP9 encoded as `yuva420p`. WebM always uses `yuva420p`; the setting decides whether the frames it encodes have a background. |
-| `.gif` | The frames reach FFmpeg without a background and nothing composites them onto the theme color. A test encode produced a GIF with a transparent background. |
-| `.mp4` | The frames reach FFmpeg without a background and `yuv420p` has no alpha. A test encode with the `Default` theme (`#1e1e1e`) produced a near-black background (`#020202`). |
+| `.svg` | Transparent — the background `<rect>` is omitted. |
+| `.png` | Transparent — RGBA PNG. |
+| directory (frames) | Transparent — each PNG frame is RGBA. |
+| `.webm` | Transparent — VP9 encoded as `yuva420p` (WebM always uses that pixel format; the setting decides whether the frames have a background). |
+| `.gif` | **Opaque.** Always drawn on the theme background; the setting is ignored. |
+| `.mp4` | **Opaque.** Always drawn on the theme background; the setting is ignored. |
 
-> [!IMPORTANT]
-> Use `TransparentBackground true` with **SVG, PNG, frame directories, and WebM**. For **GIF and
-> MP4**, keep `TransparentBackground false`: neither is given the theme background when the setting
-> is on, and the result depends on the FFmpeg encoder.
+One tape can therefore declare a transparent `.svg` or `.webm` alongside a `.gif` or `.mp4`; the
+latter two simply keep the theme background.
 
 <VcrTape src="../demos/transparent.svg" />
 
@@ -83,11 +81,11 @@ For a worked walkthrough see [how to make a recording transparent](xref:docs.how
 
 | `Size` value | Canvas |
 | --- | --- |
-| `grid` (default) | At least **1200×600 pixels**, growing to contain the terminal grid when it is larger. |
+| `grid` (default) | The terminal grid — `Cols`×`Rows` cells (80×24 when unset) plus `Padding` — the same pixel size as raster output. Grows if content is wider or taller. |
 | `fit` | Cropped in both dimensions to the content. |
-| `"fit-height"` (alias `fit-rows`) | Height cropped to content; full `Cols` width kept only when `Cols` is set explicitly. |
+| `fit-height` (alias `fit-rows`) | Height cropped to content; full `Cols` width kept only when `Cols` is set explicitly. |
 
-Quoting and spelling rules for `Size` are in the
+Spelling rules for `Size` are in the
 [configuration options reference](xref:docs.reference.configuration-options).
 
 ## PNG
@@ -143,7 +141,7 @@ Encoded by FFmpeg with `palettegen` then `paletteuse`.
 - `MaxColors` sets the palette size (**GIF-only**; default 256, raised to 4 when lower).
 - `Framerate` and `PlaybackSpeed` apply.
 - `Loop`/`LoopCount` apply (see [Loop behavior](#loop-behavior)).
-- Keep `TransparentBackground false` (see [Transparency](#transparency)).
+- Always opaque: drawn on the theme background even with `TransparentBackground true`.
 
 ## MP4
 
@@ -151,7 +149,7 @@ Encoded by FFmpeg with `libx264` (H.264) at `yuv420p`. The frame is padded to ev
 
 - `Framerate` and `PlaybackSpeed` apply.
 - `Loop`/`LoopCount` have no effect.
-- Keep `TransparentBackground false` (see [Transparency](#transparency)).
+- Always opaque: drawn on the theme background even with `TransparentBackground true`.
 
 ## WebM
 
@@ -174,7 +172,8 @@ own `<video>` element.
 | `Loop true` (default) | Loops forever | Loops forever | No effect |
 | `Loop false` | Plays once, then holds the final frame | Plays once, then holds the final frame | No effect |
 | `LoopCount N` | Plays `N` times, then holds | Plays `N` times, then holds | No effect |
-| `LoopOffset` | Accepted; currently has no effect. | Accepted; currently has no effect. | Accepted; currently has no effect. |
+| `EndBuffer` | Final frame held this long before the loop restarts (default 1s) | Same | Final frame held this long (not PNG) |
+| `LoopOffset` | Deprecated; has no effect. | Deprecated; has no effect. | Deprecated; has no effect. |
 
 `LoopCount` overrides `Loop`.
 
@@ -184,15 +183,17 @@ The example above uses `Set Loop false`.
 
 ## Mode static
 
-`Set Mode static` changes how **`.svg` outputs** are written and nothing else:
+`Set Mode static` requires **every `Output` to be `.svg` or `.png`**. Any other target — `.gif`,
+`.mp4`, `.webm`, a frame directory — is rejected before recording starts, by both `vcr validate`
+and `vcr <tape>`.
 
 | Output | Under `Mode static` |
 | --- | --- |
 | `.svg` | One static frame of the final screen, **always cropped to content** regardless of `Size` (`fit-height` with `Cols` set keeps the `Cols` width). |
-| `.png` | Unchanged — the final frame at full grid size. |
-| `.gif`, `.mp4`, `.webm`, frame directory | Unchanged — encoded as animations. They are **not rejected**. |
+| `.png` | The final frame at full grid size, the same as in `animated` mode. |
 
-The recording runs the same way in both modes. It supersedes the deprecated `Set StaticOutput true`.
+The recording runs the same way in both modes. `Mode static` supersedes the deprecated
+`Set StaticOutput true`.
 
 ```tape
 Output widget.svg

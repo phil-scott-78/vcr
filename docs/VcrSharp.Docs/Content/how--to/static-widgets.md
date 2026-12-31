@@ -41,10 +41,11 @@ A few rules that follow from `static` mode:
 - **Pair it with `Exec`, not `Type`.** Because there is no animation, you want the command to run as the
   shell's hidden foreground process so the launch line is never echoed. See
   [Exec vs Type](xref:docs.tutorials.exec-commands).
-- **It only changes `.svg` outputs.** A `.png` `Output` is a single frame of the full grid in either mode
-  (not cropped), and needs a monospace font installed. A `.gif`, `.mp4`, or `.webm` `Output` is not
-  rejected — neither by `vcr validate` nor at record time — it is simply encoded as a normal animation, so
-  keep video outputs out of a static tape. See [output formats](xref:docs.reference.output-formats).
+- **Every `Output` must be `.svg` or `.png`.** A static tape with a `.gif`, `.mp4`, `.webm`, or
+  frame-directory `Output` fails — both in [`vcr validate`](xref:docs.reference.cli-commands) and when you
+  record — with `Mode static (StaticOutput) requires .svg or .png output files`.
+- **Cropping applies to `.svg` only.** A `.png` `Output` is a single frame of the full grid (not cropped),
+  and needs a monospace font installed. See [output formats](xref:docs.reference.output-formats).
 - `Mode static` supersedes the deprecated `Set StaticOutput true`. The old boolean still parses (with a
   warning) so [`vcr migrate`](xref:docs.how-to.migrate) can read legacy tapes, but write `Mode` in new tapes.
 
@@ -61,7 +62,7 @@ A few rules that follow from `static` mode:
 
 | Value | What it does |
 |---|---|
-| `grid` (default) | Keeps the full configured viewport, including blank rows below the output. |
+| `grid` (default) | The canvas is the terminal grid: `Cols` × `Rows` cells (80 × 24 when unset) plus `Padding` — the same size as a PNG or GIF of the tape. Blank rows below the output are kept. The canvas grows only if content is wider than the grid. |
 | `fit` | Crops **both** dimensions to the measured content extent. |
 | `fit-height` (alias `fit-rows`) | Crops **height** to content but keeps the full `Cols` width. Needs an explicit `Set Cols`. |
 
@@ -89,20 +90,14 @@ size** in a row, instead of a short one ballooning larger than a wide one:
 
 <VcrTape src="../demos/size-fit-height.svg" />
 
-### Quoting `fit-height`
+### Spelling `fit-height`
 
-The hyphen is the catch. An unquoted word cannot contain a hyphen, so a bare `fit-height` is a parse error
-and the hyphenated form **must be quoted**:
-
-```tape
-Set Size "fit-height"
-```
-
-The underscore and run-together spellings parse unquoted because separators are normalized away
-(`fit-height` == `fit_height` == `fitheight`, and `fit-rows` is an alias):
+The value can be written with or without quotes, and separators are normalized away, so `fit-height`,
+`fit_height`, and `fitheight` are the same value (`fit-rows` is an alias):
 
 ```tape
-Set Size fit_height   # no quotes needed; fitheight also works
+Set Cols 60
+Set Size fit-height
 ```
 
 > [!TIP]
@@ -127,7 +122,7 @@ Two SVG-only toggles shape how the file behaves once it lands in a page. Both de
 ```tape
 Set Mode static
 Set Cols 80                  # fit-height keeps this width
-Set Size "fit-height"
+Set Size fit-height
 Set SvgIntrinsicSize true    # explicit width/height (default)
 Set SvgMetadata true         # data-* attributes (default)
 
@@ -151,7 +146,7 @@ Type "echo 'plays once, then holds'"
 Enter
 Wait
 
-Output "loop-once.svg"
+Output loop-once.svg
 ```
 
 <VcrTape src="../demos/loop-once.svg" />
@@ -165,7 +160,7 @@ Type "echo 'plays twice, then holds'"
 Enter
 Wait
 
-Output "loop-count.svg"
+Output loop-count.svg
 ```
 
 <VcrTape src="../demos/loop-count.svg" />
@@ -203,17 +198,17 @@ Putting the pieces together — a tightly cropped, no-echo, no-cursor SVG badge 
 ```tape
 Set Mode static
 Set Cols 60
-Set Size "fit-height"
+Set Size fit-height
 Set Theme "One Dark"
 Set Padding 16
 Set DisableCursor true
 
 Exec "dotnet --version"
 
-Output "assets/version-badge.svg"
+Output assets/version-badge.svg
 ```
 
-Check that it parses, then render it:
+Validate it — this checks the syntax and the settings, including the static-mode output rule — then render it:
 
 ```powershell
 vcr validate version.tape

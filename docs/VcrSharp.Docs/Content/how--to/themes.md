@@ -73,7 +73,7 @@ The fallback palette (VS Code Dark+ style), used whenever no theme is set or an 
 
 ## Change the theme without editing the tape
 
-A `--set` override replaces the tape's own `Set Theme` line (or adds one if the tape has none), so it is the quickest way to try a theme:
+A `--set` override replaces the tape's own `Set Theme` line (or adds one if the tape has none), so it is the quickest way to try a theme. The key must be a real setting name — an unknown key is an error:
 
 ```powershell
 vcr demo.tape --set Theme=Dracula -o dracula.svg
@@ -113,7 +113,7 @@ The `snap`, `capture`, and `record` verbs all accept a `--theme` option, but the
 
 A theme sets the foreground, background, and the 16-color ANSI palette. Everything else — font size, padding, transparency — is independent of the theme and configured separately (see [configuration options](xref:docs.reference.configuration-options)).
 
-To keep a theme's text colors but drop its background, combine it with `Set TransparentBackground true`. SVG, PNG, frame-directory, and WebM output carry real transparency. GIF and MP4 are not a supported combination — nothing paints the theme background back in — so set `TransparentBackground false` for those. See [transparency](xref:docs.how-to.transparency) for the details.
+To keep a theme's text colors but drop its background, combine it with `Set TransparentBackground true`. SVG, PNG, frame-directory, and WebM output carry real transparency. GIF and MP4 cannot, so they are always rendered on the theme's background color. See [transparency](xref:docs.how-to.transparency) for the details.
 
 ```tape
 Set Theme "Dracula"

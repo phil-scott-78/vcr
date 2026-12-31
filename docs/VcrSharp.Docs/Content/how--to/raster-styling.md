@@ -34,8 +34,9 @@ Wait
 ```
 
 > [!NOTE]
-> `Set LetterSpacing` and `Set LineHeight` are accepted by the parser but currently have no effect in
-> any output format. Cell spacing is derived from `FontSize` alone.
+> `Set LetterSpacing` and `Set LineHeight` are deprecated. They still parse, but they have no effect in any
+> output format and print a warning such as `'Set LetterSpacing' is deprecated — it has no effect; the cell
+> width is fixed by FontSize.` Cell spacing is derived from `FontSize` alone.
 
 ## The FontFamily gotcha: raster loads, SVG names
 
@@ -88,11 +89,13 @@ Set Padding 20
 ```
 
 With `Set TransparentBackground true` the padding area is transparent along with the rest of the
-background (see [transparency](xref:docs.how-to.transparency) for which formats support that).
+background in the formats that support transparency (see [transparency](xref:docs.how-to.transparency)).
 
 ## SVG-only settings
 
-`Size`, `SvgIntrinsicSize`, and `SvgMetadata` affect SVG output only; the raster formats ignore them. See
+With the default `Size grid`, an SVG is the same size as the raster outputs: `Cols` × `Rows` cells plus
+padding. `Size fit` / `fit-height`, `SvgIntrinsicSize`, and `SvgMetadata` affect SVG output only; the raster
+formats ignore them. See
 [Build static SVG widgets](xref:docs.how-to.static-widgets) for how to use them, and the
 [configuration options reference](xref:docs.reference.configuration-options) for the full per-setting
 breakdown.

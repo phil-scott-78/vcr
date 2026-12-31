@@ -66,7 +66,7 @@ Parser rules for `Set`:
 - **No setting may be set twice.** A duplicate `Set` of the same name is a parse error.
 - **An unknown setting name is a parse error**, with a "Did you mean…?" suggestion when a close match exists.
 
-The value itself is not checked when the tape is parsed. The full catalog of setting names and what is and is not enforced lives in the [configuration options reference](xref:docs.reference.configuration-options).
+A value of the wrong type (`Set Cols wide`) is reported as `Invalid value 'wide' for setting 'Cols'` with the line number, and out-of-range values are rejected before recording starts, by both `vcr validate` and `vcr <tape>`. The full catalog of setting names and the checks applied lives in the [configuration options reference](xref:docs.reference.configuration-options).
 
 ## Type
 
@@ -125,23 +125,18 @@ Ctrl+Alt+Shift+Tab
 Pauses for a fixed duration. It does not look at output.
 
 ```tape
-Sleep 1s
+Sleep 1          # bare number = seconds
+Sleep .5         # half a second
 Sleep 500ms
 Sleep 1.5m
+Sleep 2 s        # the unit may be a separate word
 ```
 
-A bare number means seconds (`Sleep 1` is one second), but prefer an explicit unit: because line breaks are not significant, a bare-number `Sleep` followed by a special-key line reads the key name as the unit and fails.
-
-```text
-Sleep 1
-Enter        # error: Invalid duration unit: Enter
-```
-
-Unit rules are in the [duration parsing reference](xref:docs.reference.duration-parsing).
+A number with no unit is seconds. After a bare number, only a separate `ms`, `s`, or `m` word is read as its unit; anything else starts the next command, so `Sleep 1` followed by `Enter` is a one-second pause and then the Enter key. Unit rules are in the [duration parsing reference](xref:docs.reference.duration-parsing).
 
 ## Wait
 
-Blocks until the visible screen matches a regular expression.
+Blocks until terminal output matches a regular expression. The scope selects which text is searched.
 
 ```tape
 Wait                       # wait for the shell prompt pattern
@@ -154,10 +149,25 @@ Wait+Screen@5s /Complete/  # combine scope and timeout
 
 - **`/regex/`** (optional). With no pattern, `Wait` uses the shell's prompt pattern, `>\s*$` (multiline) — VCR# gives every supported shell a `> ` prompt. A bare `Wait` therefore waits for the prompt to return; it does not wait for output to settle.
 - **`@<timeout>`** (optional) overrides `Set WaitTimeout` (default 15s) for this command.
-- **Scope** (optional): `+Buffer` (the default), `+Line`, or `+Screen`. All three are accepted, and all three currently match against the **whole visible screen**; there is no behavioral difference between them.
-- **Process exit satisfies any `Wait`.** In a tape with `Exec`, the shell runs the command and exits rather than returning to a prompt. Once that process has exited, a `Wait` (with or without a pattern) returns successfully after a brief flush.
+- **Scope** (optional) selects the text the pattern is matched against; see the table below. The default is `+Buffer`.
 - A `Wait` that reaches its timeout without a match fails the recording with a timeout error.
 - The keyword `Wait` matches case-insensitively.
+
+| Scope | Text searched |
+|-------|---------------|
+| `+Buffer` (default) | The rows that scrolled off the top of the screen **since the previous `Wait` finished**, followed by the visible grid. Output that has already scrolled away is still found. |
+| `+Screen` | The visible grid only. |
+| `+Line` | Only the row the cursor is on. |
+
+The `+Buffer` starting point moves whenever any `Wait` finishes, whatever its scope; before the first `Wait` it is the start of the session. Scrolled-off rows are kept in a ring of the most recent 1000, and rows erased by the program (rather than scrolled) are not kept.
+
+**When the process exits.** In a tape with `Exec`, the shell runs the command and exits rather than returning to a prompt. Once that process has exited, VCR# lets the last output flush and then:
+
+| Command | Result when the process has exited |
+|---------|------------------------------------|
+| Bare `Wait` | Satisfied — the command is done. |
+| `Wait /pattern/`, pattern on screen | Satisfied. |
+| `Wait /pattern/`, pattern not on screen | Fails immediately, without waiting for the timeout: `Wait: the process exited before pattern '<pattern>' appeared in the <scope>`. |
 
 Pattern rules are under [Regex patterns](#regex-patterns).
 
@@ -197,7 +207,7 @@ Exec "dotnet build"
 Exec "git status"
 ```
 
-The shell is launched with the command as its foreground process and exits when the command finishes; the launch line is never echoed. Later `Type`/key commands flow to the running program. Multiple `Exec` lines — wherever they appear in the tape — are joined with `; ` (` & ` under `cmd`) into that one launch command. After the last tape command, VCR# waits for the screen to stop changing (`InactivityTimeout`, capped by `MaxWaitForInactivity`, and at least 2 seconds when the tape has an `Exec`).
+The shell is launched with the command as its foreground process and exits when the command finishes; the launch line is never echoed. Later `Type`/key commands flow to the running program. Multiple `Exec` lines — wherever they appear in the tape — are joined with `; ` (` & ` under `cmd`) into that one launch command. After the last tape command, VCR# waits for the screen to stop changing (`InactivityTimeout`, capped by `MaxWaitForInactivity`, and at least 2 seconds when the tape has an `Exec`) so late output is captured; that idle wait is not part of the recording, which ends `EndBuffer` after the last screen change.
 
 <VcrTape src="../demos/exec-real-command.svg" />
 
@@ -207,10 +217,7 @@ The shell is launched with the command as its foreground process and exits when 
 Exec showcase MyDemo
 ```
 
-The argument is a bare word or a string literal. The macro is expanded before recording. See the [vcr.toml reference](xref:docs.reference.vcr-toml) for `[macro]` templates and their `{0}` / `{name}` placeholders.
-
-> [!CAUTION]
-> Line breaks are not significant, so a macro `Exec` written **without** an argument takes the next bare word as its argument — including a special key on the following line. `Exec showcase` followed by `Enter` parses as `Exec showcase Enter`. Give the macro an explicit argument when a key or other bare word follows it.
+The argument is optional. When given, it is a bare word or a string literal and **must be on the same line as `Exec`**; `Exec showcase` followed by `Enter` on the next line is a no-argument macro and then the Enter key. The macro is expanded before recording. See the [vcr.toml reference](xref:docs.reference.vcr-toml) for `[macro]` templates and their `{0}` / `{name}` placeholders.
 
 > [!NOTE]
 > Whether a tape contains any `Exec` changes the launch shape. With **no** `Exec`, VCR# launches an interactive shell and the tape types its own visible command line. With **at least one** `Exec`, the command runs as the hidden foreground process and the launch line is not echoed.
@@ -265,20 +272,26 @@ These commands and settings no longer exist. Using one is a **parse error**.
 | `Set CssVariables` | — |
 | `Set Margin`, `Set MarginFill`, `Set WindowBarSize`, `Set BorderRadius` | — (`Set Padding` is the only spacing setting). |
 
-Two older settings still parse but emit a **deprecation warning**:
+These settings still parse but emit a **deprecation warning**:
 
-| Deprecated | Successor |
-|------------|-----------|
-| `Set StaticOutput true` | `Set Mode static` |
-| `Set FitToContent true` | `Set Size fit` |
+| Deprecated | Status |
+|------------|--------|
+| `Set StaticOutput true` | Works; use `Set Mode static`. |
+| `Set FitToContent true` | Works; use `Set Size fit`. |
+| `Set StartupDelay`, `Set StartWaitTimeout`, `Set StartBuffer`, `Set LoopOffset`, `Set LetterSpacing`, `Set LineHeight` | Deprecated; has no effect. |
 
-`vcr migrate` rewrites the two deprecated booleans into `mode` / `size` preset keys.
+`vcr migrate` rewrites the two deprecated booleans into `mode` / `size` preset keys. Details are in the [configuration options reference](xref:docs.reference.configuration-options).
 
 ## Lexical rules
 
 ### Lines and whitespace
 
-Line breaks are **not significant**. The tokenizer discards newlines, so a tape is one stream of tokens: several commands may share a line, and a command's optional trailing argument can be taken from the following line. Two cases matter in practice — a bare-number [`Sleep`](#sleep) and a no-argument macro [`Exec`](#exec), each followed by a special key. Spaces and tabs separate tokens and are otherwise ignored; whitespace inside string literals is preserved.
+Line breaks are not significant: the tokenizer discards newlines, so a tape is one stream of tokens and several commands may share a line (`Type "ls" Enter Sleep 1s`). The exceptions:
+
+- A macro `Exec` argument must be on the same line as `Exec`.
+- A double-quoted string and a `/regex/` pattern cannot span lines.
+
+Spaces and tabs separate tokens and are otherwise ignored; whitespace inside string literals is preserved.
 
 ### Comments
 
@@ -309,19 +322,19 @@ Exec `dir "C:\Program Files"` # literal, and can embed double quotes
 
 ### Bare words and paths
 
-A bare (unquoted) word must **start with a letter** and may contain only letters, digits, and `_`, `.`, `/`, `\`. This applies to `Output`, `Screenshot`, and `Use` arguments, `Env` keys, macro names and arguments, and bare `Set` values.
+A bare (unquoted) word must **start with a letter** and may contain only letters, digits, and `_`, `.`, `/`, `\`, `-`. This applies to `Output`, `Screenshot`, and `Use` arguments, `Env` keys, macro names and arguments, and bare `Set` values.
 
-- `Output demo.svg` and `Output frames/` are valid bare paths.
-- A path containing a hyphen or space, or starting with `.` or a digit, must be quoted: `Output "my-demo.svg"`, `Output "./out/demo.svg"`.
-- A bare word that begins with `Ctrl`, `Alt`, `Shift`, `true`, or `false` is split into two tokens and fails to parse; quote it.
+- `Output demo.svg`, `Output my-demo.svg`, `Output frames/`, and `Set Size fit-height` are valid bare words.
+- A path that starts with `.` or a digit, or contains a space or any other character, must be quoted: `Output "./out/demo.svg"`, `Output "2024 demo.svg"`.
+- `Ctrl`, `Alt`, `Shift`, `true`, and `false` are keywords only when they are the whole word. A longer word that starts with one (`Altitude.svg`, `trueblue`) is an ordinary bare word.
 
 ### Numbers
 
-Numbers are integers (`100`) or decimals (`1.5`). A decimal needs a **leading digit**: write `0.5`, not `.5`. Numbers are used for key repeat counts, numeric settings, and the numeric part of durations.
+Numbers are integers (`100`) or decimals (`1.5`). A leading-dot decimal (`.5`) is accepted wherever a number or duration is. Numbers are used for key repeat counts, numeric settings, and the numeric part of durations.
 
 ### Duration literals
 
-A duration is a number immediately followed by `ms`, `s`, or `m` (lowercase, no space): `500ms`, `2s`, `1.5m`. The `m` suffix works in command arguments (`Sleep 2m`, `Wait@10m`) but is a **parse error in a `Set` value** — write `Set WaitTimeout 120s`, not `2m`. What a number **without** a unit means depends on where it appears; the rules are in the [duration parsing reference](xref:docs.reference.duration-parsing).
+A duration is a number immediately followed by `ms`, `s`, or `m` (no space): `500ms`, `2s`, `1.5m`, `.5s`. The unit must end the word (`2much` is not a duration). Duration literals work in command arguments and in `Set` values. What a number **without** a unit means depends on where it appears; the rules are in the [duration parsing reference](xref:docs.reference.duration-parsing).
 
 ### Regex patterns
 
@@ -330,11 +343,13 @@ A regex is written between forward slashes and is used by `Wait`.
 ```tape
 Wait /Complete/
 Wait /\d{3} tests passed/
+Wait /src\/app/            # \/ is a literal slash
 ```
 
-- Patterns are .NET regular expressions (`System.Text.RegularExpressions`), case-sensitive, with no options set. The text searched is the visible screen, one line per row with trailing spaces removed.
-- A `/` **cannot be escaped** inside a pattern; the pattern ends at the first `/`. Match a slash with `\x2f`.
-- An empty pattern (`Wait //`) parses and matches immediately.
+- Patterns are .NET regular expressions (`System.Text.RegularExpressions`), case-sensitive, with no options set. The text searched is chosen by the `Wait` scope, one line per row with trailing spaces removed.
+- A backslash escapes the next character, so `\/` puts a literal `/` in the pattern instead of ending it. Other backslash sequences (`\d`, `\s`, `\.`) reach the regex engine unchanged.
+- A pattern cannot span lines.
+- An empty pattern (`Wait //`) is a parse error.
 
 ## Parser rules
 
@@ -358,6 +373,6 @@ Wait
 ## See also
 
 - [Configuration options reference](xref:docs.reference.configuration-options) — every `Set` setting.
-- [Duration parsing reference](xref:docs.reference.duration-parsing) — where a bare number means seconds, milliseconds, or days.
+- [Duration parsing reference](xref:docs.reference.duration-parsing) — duration units and what a number without a unit means.
 - [vcr.toml reference](xref:docs.reference.vcr-toml) — presets for `Use` and macros for `Exec`.
 - [CLI commands reference](xref:docs.reference.cli-commands) — the verbs that run tapes.

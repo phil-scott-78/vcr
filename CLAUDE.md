@@ -109,14 +109,14 @@ renders each tape and copies the assets into `Content/demos/`):
 ### Recording flow (`vcr <tape>`)
 
 1. **Parse** — `TapeParser` reads the `.tape` into a list of `ICommand` AST nodes.
-2. **Resolve config** — `Config/PresetResolver.ResolveWithDiscovery` walks up from the tape's directory to find a `vcr.toml`, then expands `Use` presets, the `Exec name arg` macro form, and `Run` sugar, and derives `Output` from a preset's `outDir`/`output`. CLI `--set`/`--output` overrides are then applied.
+2. **Resolve config** — `Config/PresetResolver.ResolveWithDiscovery` walks up from the tape's directory to find a `vcr.toml`, then expands `Use` presets, the `Exec name arg` macro form, and `Run` sugar, and derives `Output` from a preset's `outDir`/`output`. CLI `--set`/`--output` overrides are then applied (`--set` values run through the tape parser, so unknown keys are errors and values use tape syntax), and `SessionOptions.Validate()` rejects out-of-range settings.
 3. **Launch** — `RecordingSession` decides the launch shape from **`Exec` presence** (`ShouldUseBareRepl` = no `Exec`):
    - **No `Exec`** → launch a bare interactive REPL; the tape `Type`s its own visible command line.
    - **Has `Exec`** → join the `Exec` command(s) and run them as the shell's hidden foreground process (the launch line is never echoed); later `Type`/`Key` flow over the PTY to that app.
    It opens the PTY (`PtyProcess.Start`), creates a `VtScreen`, and starts a background drain thread reading PTY output → `screen.Feed(...)`.
 4. **Capture** — capture is **event-driven**: after every output chunk the drain thread snapshots the grid and appends it if it differs from the last frame (de-duped by a content fingerprint). This is the "never miss a frame" design — periodic sampling would drop transient TUI states. Key presses are paced ~24 ms (`KeyPaceMs`) so a TUI has time to redraw between keys.
 5. **Execute** — the command loop runs the action commands (`Type`, `Key`, `Modifier`, `Wait`, `Hide`/`Show`, `Sleep`, `Screenshot`) against an `ExecutionContext`. `Set`/`Output`/`Env`/`Use`/`Exec` are no-ops at this stage — their effect was realized before/around the loop.
-6. **Settle** — after the loop, wait for output to stabilize and force-append a final frame so the recording always ends on finished output.
+6. **Settle** — after the loop, wait for output to stabilize and force-append a final frame so the recording always ends on finished output. The recording's length is then the last change (or loop end) plus `EndBuffer`.
 7. **Encode** — per `Output` path, by extension: `.svg` → `SvgWriter` (animated) or `RenderStaticAsync` (when `Mode static`); `.gif`/`.mp4`/`.webm` → `VideoWriter` (rasterize frames + FFmpeg); `.png` → single final raster frame; extension-less path → a PNG frame sequence + concat manifest.
 
 ### Interactive recording flow (`vcr record`)
@@ -164,9 +164,9 @@ Command nodes in `Parsing/Ast/`:
 
 - **`RasterRenderer`** (Infrastructure) — renders a `TerminalContent` grid to a raster image with SixLabors.ImageSharp + SixLabors.Fonts (CPU). Resolves a real monospace system font (Cascadia Mono/Code, Consolas, Courier New, DejaVu Sans Mono, …) and throws an actionable error if none exists. Used for GIF/MP4/WebM/PNG.
 
-- **`SvgRenderer`** (Infrastructure) — renders the grid to text-based SVG (static via `RenderStaticAsync`, animated via `RenderAnimatedAsync`). Box-drawing/block/powerline glyphs are emitted as SVG paths (`CustomGlyphRenderer`), so **SVG needs no installed font**. Embedding options (all SVG-only): `Set Loop false`/`Set LoopCount N` (finite reveal that holds), `Set Size fit` (crop to content extent), `Set SvgIntrinsicSize`/`Set SvgMetadata` (explicit `width`/`height` + `data-*`, both default on). `Padding` is honored by both SVG and raster. (`Margin`/`MarginFill`/`WindowBarSize`/`BorderRadius` were removed; they are parse errors now.)
+- **`SvgRenderer`** (Infrastructure) — renders the grid to text-based SVG (static via `RenderStaticAsync`, animated via `RenderAnimatedAsync`). Box-drawing/block/powerline glyphs are emitted as SVG paths (`CustomGlyphRenderer`), so **SVG needs no installed font**. Embedding options (all SVG-only): `Set Loop false`/`Set LoopCount N` (finite reveal that holds), `Set Size fit` (crop to content extent), `Set SvgIntrinsicSize`/`Set SvgMetadata` (explicit `width`/`height` + `data-*`, both default on). `Padding` is honored by both SVG and raster. A non-fit SVG canvas is the grid (`Cols`×`Rows`, 80×24 when unset) at the cell size plus padding, the same size as raster output. (`Margin`/`MarginFill`/`WindowBarSize`/`BorderRadius` were removed; they are parse errors now.)
 
-- **`VideoWriter`** (Infrastructure) — rasterizes captured frames and drives FFmpeg (via FFMpegCore) for GIF (palettegen/paletteuse), MP4 (libx264), and WebM (libvpx-vp9, alpha). Also writes the extension-less frame directory (PNG sequence + concat manifest).
+- **`VideoWriter`** (Infrastructure) — rasterizes captured frames and drives FFmpeg (via FFMpegCore) for GIF (palettegen/paletteuse), MP4 (libx264), and WebM (libvpx-vp9, alpha). Also writes the extension-less frame directory (PNG sequence + concat manifest). GIF and MP4 are always drawn on the theme background (`RasterRenderer.ForceOpaqueBackground`), even with `TransparentBackground true`; PNG, frames and WebM keep alpha.
 
 - **`DependencyValidator`** (Infrastructure) — checks **only** for FFmpeg, and `RecordCommand` only calls it when an `Output` is `.gif`/`.mp4`/`.webm`. SVG/PNG/frames-only tapes need no external binaries.
 
@@ -228,6 +228,7 @@ scripts/
 
 ### Tape grammar (current)
 
+- **Words and lines:** newlines are not tokens, so optional trailing arguments are bound by rule, not by line break (a macro argument must share the `Exec` line; only `ms`/`s`/`m` is read as a unit after a bare number). An unquoted word starts with a letter and may contain letters, digits, `_ . / \ -`; anything else (spaces, a leading `./`) needs quotes.
 - **Settings:** `Set <Name> <value>` (value = quoted string, duration, number, bool, or bare word). Must appear before any action command; no duplicates; unknown name is a parse error with a "Did you mean…?" suggestion.
 - **Output:** `Output <path>` — format by extension (`.svg`/`.gif`/`.mp4`/`.webm`/`.png`, or a directory for raw frames).
 - **Input:** `Type[@speed] "text"`; special keys (`Enter`, `Tab`, `Backspace`, `Delete`, `Escape`, arrows, `Home`, `End`, `PageUp/Down`, `Insert`, `Space`) with optional `@speed` and a trailing repeat count (e.g. `Backspace 5`, `Down@100ms 3`); modifier chords (`Ctrl+C`, `Alt+Enter`, `Ctrl+Alt+Shift+Tab`).
@@ -240,8 +241,8 @@ scripts/
 
 - **`Mode`** = `animated` (default) | `static`. `static` runs `Exec`, lets output settle, and emits one static frame per `Output` (`.svg`/`.png` only). Supersedes the deprecated `Set StaticOutput true`.
 - **`Size`** = `grid` (default) | `fit`. `fit` crops SVG to measured content extent. Supersedes the deprecated `Set FitToContent true`.
-- **`HoldDuration`** is an alias for `EndBuffer`.
-- **Parsed but currently inert** (no code reads them): `EndBuffer`/`HoldDuration`, `StartBuffer`, `StartupDelay`, `StartWaitTimeout`, `LoopOffset`, `LetterSpacing`, `LineHeight`. The final-frame hold comes from the post-loop settle time, not `EndBuffer`. Do not document them as working.
+- **`EndBuffer`** (alias `HoldDuration`, default 1s) is how long the final frame holds: the recording ends `EndBuffer` after the later of the last screen change and the end of the command loop (`RecordingSession.ComputeTotalSeconds`). The post-loop settle only detects that output has finished; its idle tail is not recorded.
+- **Deprecated, no effect** (still parse, warn via `SettingDeprecations`): `StartBuffer`, `StartupDelay`, `StartWaitTimeout`, `LoopOffset`, `LetterSpacing`, `LineHeight`. Do not document them as working.
 - Both deprecated booleans (`StaticOutput`, `FitToContent`) still parse (with a warning) so `vcr migrate` can read legacy tapes.
 - **Do not document or use `Set CssVariables`** — despite a lingering `SessionOptions.CssVariables` property, it is **not** in `ValidSettingNames`, so `Set CssVariables …` is a parse error.
 
@@ -267,7 +268,10 @@ showcase = "dotnet run --no-build showcase {0}"   # Exec showcase <arg>
 Special keys `inherits`, `outDir`, `output` are **fully implemented** (not merely reserved): `PresetResolver.ResolveChain` follows `inherits` base-first (cycle-detected); `DeriveOutputPath` emits a real `OutputCommand` from `outDir` (forces `.svg`) or `output` (`{name}` template, any extension) — within one preset `output` always beats `outDir`; across an `inherits` chain or multiple `Use`, the later preset wins. The `[macro]` template honors `{0}` (the macro arg, falling back to the basename) and `{name}` (basename); the `output` template honors only `{name}`. Every other preset key is a setting (validated against the tape `Set` allow-list at resolve time — a typo'd key fails only when a tape `Use`s the preset). Presets/macros/`Use`/`Run` never reach the engine — `PresetResolver` expands them into `Set`/`Output`/`Type`/`Key`/`Wait`/literal `Exec`.
 
 ### Wait scopes
-All three scopes (`Wait+Buffer` default, `Wait+Line`, `Wait+Screen`) parse, but `TerminalPage` currently ignores the scope: every `Wait` matches against the whole visible grid. A bare `Wait` waits for the shell prompt pattern; any `Wait` is treated as satisfied once an `Exec` process exits.
+- `Wait+Buffer` (default): the rows that scrolled off the top since the previous `Wait` (from `VtScreen`'s bounded scrollback ring) plus the visible grid, so fast output that already left the screen is still found.
+- `Wait+Line`: only the row the cursor is on.
+- `Wait+Screen`: the visible grid.
+ A bare `Wait` waits for the shell prompt pattern and is satisfied once an `Exec` process exits; a `Wait /pattern/` fails if the process exits before the pattern appears.
 
 ### Exec vs Type
 - `Type`: simulates character-by-character keyboard input (the typed text is part of the demo).
@@ -292,7 +296,7 @@ Built-in themes in `Settings/BuiltinThemes.cs` define foreground/background/ANSI
 1. Add a property (with default) to `Session/SessionOptions.cs`.
 2. Add the name to `ValidSettingNames` in `Parsing/TapeParser.cs`.
 3. Add an apply case in `SessionOptions.ApplySetting`.
-4. Add validation in `SessionOptions.Validate` if needed — but note `Validate()` currently has no caller in `src/`, so it is not enforced at record or `vcr validate` time.
+4. Add validation in `SessionOptions.Validate` if needed. `RecordCommand` and `ValidateCommand` both call it before a shell is launched; duration settings go through `SessionOptions.ToDuration` (a bare number is seconds, except `TypingSpeed`, where it is milliseconds).
 5. Add parser tests.
 
 Note: setting names may begin with a command keyword (e.g. `WaitTimeout`, `ScreenshotWaitForInactivity`). `TapeTokenizer.Keyword()` guards the right boundary so such names tokenize as a single identifier.

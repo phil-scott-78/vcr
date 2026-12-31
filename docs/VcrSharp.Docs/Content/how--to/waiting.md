@@ -1,6 +1,6 @@
 ---
 title: "Wait for Output Patterns"
-description: "Synchronize a recording with command output using Wait patterns and timeouts"
+description: "Synchronize a recording with command output using Wait patterns, scopes, and timeouts"
 uid: "docs.how-to.waiting"
 order: 2200
 ---
@@ -46,8 +46,8 @@ Wait /pattern/
 ```
 
 The pattern is a **.NET regex** with default options: it is **case-sensitive**, and `.` does not
-match a newline. An empty pattern (`Wait //`) parses and matches immediately, so it waits for
-nothing.
+match a newline. To match a literal forward slash, escape it as `\/` (`Wait /src\/app/`). An empty
+pattern (`Wait //`) is a parse error.
 
 ```tape
 Wait /Complete/           # literal word
@@ -67,19 +67,52 @@ Wait /[Ss]uccess/         # matches "Success" or "success"
 > moment you want. `Wait /Build done in \d+ms/` is far more reliable than `Wait /done/`, which
 > can match unrelated text that is already on screen.
 
-## What Wait searches
+## Wait scopes
 
-`Wait` matches the pattern against the text of the **visible screen** — every row currently on
-the grid. Two things follow from that:
+A `+Scope` suffix chooses where `Wait` looks for the pattern.
 
-- Text that has scrolled off the top can no longer be matched. Wait for a line that stays visible
-  (a final summary line is ideal), or give the tape enough `Rows`.
-- Text from an earlier command that is still on screen can match. Prefer patterns specific to the
-  step you are waiting for.
+| Scope | Searches | Use it for |
+|---|---|---|
+| `Wait+Buffer` (default) | The rows that scrolled off the top since the previous `Wait`, plus the visible screen | Output that streams past quickly |
+| `Wait+Screen` | The visible screen only | Full-screen apps, or anything painted in place |
+| `Wait+Line` | Only the row the cursor is on | Checking that a prompt is back on the current line |
 
-The grammar accepts three scope suffixes — `Wait+Buffer` (the default), `Wait+Line`, and
-`Wait+Screen` — but they currently all behave the same way and search the whole visible screen.
-You can leave the suffix off.
+### Wait+Buffer (default)
+
+A bare `Wait /pattern/` uses this scope. Because it also searches rows that have already scrolled off
+the top, it finds a line from fast output even when that line is no longer on screen:
+
+```tape
+Type "npm install"
+Enter
+Wait@2m /added \d+ packages/      # found even if it has scrolled out of view
+```
+
+The scrolled-off part only reaches back to the previous `Wait` — each `Wait` that finishes, in any scope,
+moves the starting point forward — and holds at most the last 1000 rows. Text that is still visible on
+screen from before the previous `Wait` can still match, so prefer patterns specific to the step you are
+waiting for.
+
+### Wait+Screen
+
+`Wait+Screen` searches only what is on the grid right now. Use it for full-screen apps, where the text
+you care about is painted somewhere on screen rather than streamed line by line:
+
+```tape
+Exec "htop"
+Wait+Screen /Load average/
+```
+
+### Wait+Line
+
+`Wait+Line` searches only the row the cursor is on. It is the precise way to ask "is the prompt back?"
+without matching a `>` somewhere else on screen:
+
+```tape
+Type "git status"
+Enter
+Wait+Line />\s*$/
+```
 
 ## Timeouts
 
@@ -93,10 +126,10 @@ Override the default for a single `Wait` with `@timeout`:
 Wait@30s /pattern/
 ```
 
-> [!CAUTION]
-> A bare number in a tape `Wait@` is **seconds**, not milliseconds — `Wait@2` means 2s, not 2ms.
-> This matches `Sleep` and `Type@` but is the opposite of `Set` duration values. See
-> [Duration parsing](xref:docs.reference.duration-parsing) for the full set of traps.
+> [!NOTE]
+> A bare number in `Wait@` is **seconds**, not milliseconds — `Wait@2` means 2s. The same holds for
+> `Sleep`, `Type@`, and duration settings such as `Set WaitTimeout 30`. See
+> [Duration parsing](xref:docs.reference.duration-parsing) for the full rules.
 
 Raise the timeout for slow operations:
 
@@ -105,26 +138,28 @@ Exec "docker build -t myapp ."
 Wait@5m /Successfully built/       # a build can take minutes
 ```
 
-To change the default for every `Wait` in a tape instead, set it once in the header (note the
-explicit unit — `Set` durations parse a bare integer as days):
+To change the default for every `Wait` in a tape instead, set it once in the header. It must be
+greater than zero:
 
 ```tape
 Set WaitTimeout 30s
 ```
 
 > [!IMPORTANT]
-> In an `Exec` tape, **any** `Wait` is treated as satisfied once the `Exec` process has exited,
-> whether or not the pattern ever appeared. `Wait /Build succeeded/` therefore does not fail the
-> recording when the build fails and exits — check the rendered output. The timeout only fires
-> while the process is still running.
+> In an `Exec` tape, a pattern `Wait` does not sit out its timeout once the `Exec` process has
+> exited. If the pattern is on screen at that point the `Wait` succeeds; if it never appeared, the
+> `Wait` fails straight away and the recording stops with an error. So `Wait /Build succeeded/`
+> fails the recording when the build fails and exits. A bare `Wait` is different: process exit is
+> exactly what it waits for in an `Exec` tape.
 
 ## Combining scope and timeout
 
-If you do write a scope suffix, it goes before the timeout:
+The scope suffix goes before the timeout:
 
 ```tape
+Wait+Buffer@30s /Complete/
+Wait+Line@5s    />\s*$/
 Wait+Screen@10s /Status: OK/
-Wait@5s />\s*$/
 ```
 
 ## Examples
@@ -152,13 +187,6 @@ Exec "python -m http.server 8000"
 Wait /Serving HTTP on/
 ```
 
-**Wait for a full-screen app to paint:**
-
-```tape
-Exec "htop"
-Wait /Load average/
-```
-
 **Chain waits across phases of one command:**
 
 ```tape
@@ -183,6 +211,6 @@ pacing (a beat to let a viewer read the screen).
 ## See also
 
 - [Tape syntax reference](xref:docs.reference.tape-syntax) — full grammar for `Wait` and its suffixes
-- [Tune capture timing](xref:docs.how-to.timing) — the final settle and how long the last frame holds
+- [Tune capture timing](xref:docs.how-to.timing) — how VCR# detects that output has finished, and the final-frame hold
 - [Pause with Sleep](xref:docs.how-to.sleeping) — fixed pauses for deliberate pacing
-- [Duration parsing](xref:docs.reference.duration-parsing) — the seconds-vs-days bare-number traps
+- [Duration parsing](xref:docs.reference.duration-parsing) — units and bare-number rules

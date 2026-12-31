@@ -31,8 +31,9 @@ The format is auto-detected from the file extension:
   font (no FFmpeg).
 
 Those are the only two formats. Any other extension (`.jpg`, `.gif`, none) stops the
-recording with "Recording can screenshot to .svg or .png". Quote the path, as the examples
-here do: an unquoted path containing a hyphen (`Screenshot 01-status.svg`) does not parse.
+recording with "Recording can screenshot to .svg or .png". A path that starts with a digit
+or `.`, or contains a space, must be quoted (`Screenshot "01-status.svg"`), so the examples
+here quote every path.
 
 ### Example
 
@@ -87,7 +88,8 @@ from the tape's `Output` (the `Output` is written last and would overwrite it).
 
 **Option 1 — `Wait`, then `Screenshot`.** In an `Exec` tape a bare `Wait` returns when the
 command's process exits (within `WaitTimeout`, 15s by default). For an app that stays
-running, wait for text it draws instead (`Wait /Total/`):
+running, wait for text it draws instead (`Wait /Total/`); that form fails the recording if
+the process exits without ever drawing the text:
 
 ```tape
 Output "table-recording.svg"
@@ -108,8 +110,7 @@ Screenshot "table.svg"
 ```
 
 By default the grid must be unchanged for 500ms; tune that window with
-`Set ScreenshotInactivityTimeout` (write the unit — see
-[Duration parsing](xref:docs.reference.duration-parsing)):
+`Set ScreenshotInactivityTimeout`:
 
 ```tape
 Set ScreenshotWaitForInactivity true

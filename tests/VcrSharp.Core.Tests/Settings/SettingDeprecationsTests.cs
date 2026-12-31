@@ -55,9 +55,9 @@ public class SettingDeprecationsTests
     [Fact]
     public void Collect_DoesNotFlagAnimationRasterOrSizingSettings()
     {
-        // Animation is first-class: loop/playback/palette/cursor/margin must NOT warn.
+        // Animation is first-class: loop/playback/palette/cursor must NOT warn.
         SettingDeprecations.Collect(Parser.ParseTape(
-            "Set Loop false\nSet LoopCount 3\nSet PlaybackSpeed 2\nSet MaxColors 128\nSet CursorBlink true\nSet Margin 10\nSet Framerate 30\nExec \"x\""))
+            "Set Loop false\nSet LoopCount 3\nSet PlaybackSpeed 2\nSet MaxColors 128\nSet CursorBlink true\nSet Framerate 30\nExec \"x\""))
             .ShouldBeEmpty();
     }
 

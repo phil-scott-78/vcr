@@ -460,7 +460,7 @@ public static partial class TapeMigrator
         sb.Append("theme=").Append(options.Theme.Name).Append(';');
         sb.Append("transparent=").Append(options.TransparentBackground).Append(';');
         sb.Append("cursor=").Append(options.DisableCursor).Append('/').Append(options.CursorBlink).Append(';');
-        sb.Append("pad=").Append(options.Padding).Append(";margin=").Append(options.Margin).Append(';');
+        sb.Append("pad=").Append(options.Padding).Append(';');
         sb.Append("endbuf=").Append(options.EndBuffer.TotalMilliseconds).Append(';');
         sb.Append("startbuf=").Append(options.StartBuffer.TotalMilliseconds).Append(';');
         sb.Append("typing=").Append(options.TypingSpeed.TotalMilliseconds).Append(';');

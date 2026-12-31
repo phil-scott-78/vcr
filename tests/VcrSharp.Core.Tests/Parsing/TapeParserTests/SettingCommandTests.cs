@@ -213,7 +213,7 @@ public class SettingCommandTests
         var parser = new TapeParser();
 
         var bad = SessionOptions.FromCommands(parser.ParseTape("Set StaticOutput true\nOutput demo.gif"));
-        bad.Validate().ShouldContain("StaticOutput requires .svg or .png output files; got 'demo.gif'");
+        bad.Validate().ShouldContain("Mode static (StaticOutput) requires .svg or .png output files; got 'demo.gif'");
 
         var svg = SessionOptions.FromCommands(parser.ParseTape("Set StaticOutput true\nOutput demo.svg"));
         svg.Validate().Where(e => e.Contains("StaticOutput")).ShouldBeEmpty();

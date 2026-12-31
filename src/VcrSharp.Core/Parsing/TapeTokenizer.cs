@@ -71,33 +71,68 @@ public static class TapeTokenizer
         from close in Character.EqualTo('`')
         select Unit.Value;
 
-    // Number parser (including negative and decimal)
-    private static TextParser<Unit> Number =>
-        Numerics.Decimal.Value(Unit.Value);
-
-    // Duration parser (number followed by unit)
-    // Must match the entire pattern atomically to prevent "2m" from being split into "2" + "m"
-    private static readonly TextParser<Unit> Duration =
-        // Match optional negative, digits, optional decimal, then required unit
+    // The numeric part shared by Number and Duration: optional '-', then either "12", "12.5" or a
+    // leading-dot decimal ".5". (Numerics.Decimal rejects ".5", which made `Sleep .5` a parse error.)
+    private static readonly TextParser<Unit> NumericPart =
         from negative in Character.EqualTo('-').OptionalOrDefault()
-        from intDigits in Character.Digit.AtLeastOnce()
-        from dot in Character.EqualTo('.').OptionalOrDefault()
-        from fracDigits in Character.Digit.Many()
-        from unit in Span.EqualTo("ms").Or(Span.EqualTo("m")).Or(Span.EqualTo("s"))
+        from body in
+            (from intDigits in Character.Digit.AtLeastOnce()
+             from frac in Character.EqualTo('.').IgnoreThen(Character.Digit.AtLeastOnce()).Try().OptionalOrDefault()
+             select Unit.Value)
+            .Or(Character.EqualTo('.').IgnoreThen(Character.Digit.AtLeastOnce()).Value(Unit.Value))
         select Unit.Value;
 
-    // Regex pattern parser
+    // Number parser (including negative and decimal)
+    private static TextParser<Unit> Number => NumericPart;
+
+    // Duration parser (number followed by unit)
+    // Must match the entire pattern atomically to prevent "2m" from being split into "2" + "m".
+    // "ms" is tried first and wrapped in Try() so a bare "m" (minutes) backtracks instead of failing
+    // after consuming the 'm' — without it `Set WaitTimeout 2m` never tokenized as a duration. The
+    // unit must also end the word, so "2much" is not read as "2m" + "uch".
+    private static readonly TextParser<Unit> Duration =
+        from number in NumericPart
+        from unit in Span.EqualTo("ms").Try().Or(Span.EqualTo("m")).Or(Span.EqualTo("s"))
+        from boundary in Parse.Not(Character.LetterOrDigit.Or(Character.EqualTo('_')))
+        select Unit.Value;
+
+    // Regex pattern parser. A backslash escapes the next character, so "\/" puts a literal slash in the
+    // pattern instead of ending it. An empty pattern ("//") is rejected: it would match everything.
     private static TextParser<Unit> Regex =>
         from open in Character.EqualTo('/')
-        from pattern in Character.Except('/').Many()
+        from pattern in Character.EqualTo('\\').IgnoreThen(Character.ExceptIn('\r', '\n')).Value(Unit.Value)
+            .Or(Character.ExceptIn('/', '\\', '\r', '\n').Value(Unit.Value))
+            .AtLeastOnce()
         from close in Character.EqualTo('/')
         select Unit.Value;
 
-    // Identifier parser (letter followed by letter/digit/underscore/dot/slash for file paths)
+    // Identifier parser (letter followed by letter/digit/underscore/dot/slash/hyphen for file paths
+    // and bare-word values such as `Output my-demo.svg` or `Set Size fit-height`)
     private static TextParser<Unit> Identifier =>
         from first in Character.Letter
-        from rest in Character.LetterOrDigit.Or(Character.In('_', '.', '/', '\\')).Many()
+        from rest in Character.LetterOrDigit.Or(Character.In('_', '.', '/', '\\', '-')).Many()
         select Unit.Value;
+
+    /// <summary>
+    /// Matches a modifier/boolean word only when it is a whole word, so a bare word that merely starts
+    /// with one (`Output Altitude.svg`, `Set Theme trueblue`, `Use Shifted`) tokenizes as an identifier.
+    /// </summary>
+    private static TextParser<TextSpan> WholeWord(string word, bool ignoreCase = false)
+    {
+        var matcher = ignoreCase ? Span.EqualToIgnoreCase(word) : Span.EqualTo(word);
+        return input =>
+        {
+            var result = matcher(input);
+            if (!result.HasValue)
+                return result;
+
+            var next = result.Remainder.ConsumeChar();
+            if (next.HasValue && (char.IsLetterOrDigit(next.Value) || next.Value is '_' or '.' or '/' or '\\' or '-'))
+                return Result.Empty<TextSpan>(input);
+
+            return result;
+        };
+    }
 
     /// <summary>
     /// Creates the tokenizer for tape files.
@@ -138,13 +173,13 @@ public static class TapeTokenizer
 
             // Keywords - Modifiers (before Identifier so "Ctrl+C" tokens work)
             // Parser will accept these as identifiers when needed (e.g., "CtrlTimeout" as identifier)
-            .Match(Span.EqualTo("Ctrl"), TapeToken.Ctrl)
-            .Match(Span.EqualTo("Alt"), TapeToken.Alt)
-            .Match(Span.EqualTo("Shift"), TapeToken.Shift)
+            .Match(WholeWord("Ctrl"), TapeToken.Ctrl)
+            .Match(WholeWord("Alt"), TapeToken.Alt)
+            .Match(WholeWord("Shift"), TapeToken.Shift)
 
             // Keywords - Boolean (case-insensitive, before Identifier so boolean values work)
-            .Match(Span.EqualToIgnoreCase("true"), TapeToken.True)
-            .Match(Span.EqualToIgnoreCase("false"), TapeToken.False)
+            .Match(WholeWord("true", ignoreCase: true), TapeToken.True)
+            .Match(WholeWord("false", ignoreCase: true), TapeToken.False)
 
             // Identifier (after commands but before special keys so "EndBuffer", "WaitTimeout" etc. are matched as identifiers)
             // Command keywords above still work because they have requireDelimiters: true

@@ -91,6 +91,16 @@ public class RecordCommand : AsyncCommand<RecordCommand.Settings>
                 // Extract session options from Set commands
                 var options = SessionOptions.FromCommands(commands);
 
+                // Reject out-of-range or contradictory settings before a shell is launched.
+                var settingErrors = options.Validate();
+                if (settingErrors.Count > 0)
+                {
+                    AnsiConsole.MarkupLine("[bold red]Error:[/] Invalid settings:");
+                    foreach (var error in settingErrors)
+                        AnsiConsole.MarkupLineInterpolated($"  [red]✗[/] {error}");
+                    return 1;
+                }
+
                 // Collect outputs declared by the tape (and any appended via --output).
                 var outputs = commands.OfType<OutputCommand>().Select(o => o.FilePath).Distinct().ToList();
 
@@ -191,6 +201,45 @@ public class RecordCommand : AsyncCommand<RecordCommand.Settings>
     }
 
     /// <summary>
+    /// Turns one <c>--set KEY=VALUE</c> into the same <see cref="SetCommand"/> a tape line
+    /// <c>Set KEY VALUE</c> would produce, by running it through the tape parser. That gives CLI
+    /// overrides the tape's rules: an unknown or removed key is an error (with a suggestion), and
+    /// values use tape syntax (<c>2s</c>, <c>500ms</c>, <c>true</c>, bare words). A value the grammar
+    /// cannot read as a single bare token (a path, a theme name with a space) is taken as a literal string.
+    /// </summary>
+    internal static SetCommand ParseCliSet(string key, string value)
+    {
+        var parser = new TapeParser();
+
+        if (!TapeParser.IsKnownSetting(key))
+        {
+            try
+            {
+                parser.ParseTape($"Set {key} 1"); // throws with the "Did you mean ...?" suggestion
+            }
+            catch (TapeParseException ex)
+            {
+                throw new InvalidOperationException($"--set {key}={value}: {ex.Message}");
+            }
+
+            throw new InvalidOperationException($"--set {key}={value}: unknown setting name '{key}'");
+        }
+
+        try
+        {
+            var parsed = parser.ParseTape($"Set {key} {value}");
+            if (parsed is [SetCommand single])
+                return new SetCommand(single.SettingName, single.Value, lineNumber: 0);
+        }
+        catch (TapeParseException)
+        {
+            // Not a single bare token — fall through and treat the value as a literal string.
+        }
+
+        return new SetCommand(key, value, lineNumber: 0);
+    }
+
+    /// <summary>
     /// Applies command-line overrides to the parsed tape file commands.
     /// CLI SET commands override tape file SET commands.
     /// CLI Output commands are appended to tape file Output commands.
@@ -211,7 +260,7 @@ public class RecordCommand : AsyncCommand<RecordCommand.Settings>
 
             // Add CLI SET commands at the beginning (before any action commands)
             var cliSetCommands = settings.SetOverrides
-                .Select(group => new SetCommand(group.Key, group.First(), lineNumber: 0))
+                .Select(group => ParseCliSet(group.Key, group.First()))
                 .ToList<Core.Parsing.Ast.ICommand>();
 
             // Find the insertion point (after existing SET/Output commands, before action commands)

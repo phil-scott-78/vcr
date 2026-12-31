@@ -1113,25 +1113,25 @@ public sealed class VtScreen
         };
     }
 
-    /// <summary>Approximate display width of a rune: 2 for common East-Asian-wide/emoji ranges, else 1.</summary>
+    /// <summary>
+    /// Display width of a base rune in terminal cells (1 or 2). Delegates to the Wcwidth tables
+    /// (East-Asian-Width + Emoji_Presentation), the same data Spectre.Console uses to lay out
+    /// tables and markup — so a recorded Spectre table whose cells mix narrow (✔ U+2714, EAW=N)
+    /// and wide (❌ U+274C, EAW=W) glyphs advances the cursor by exactly what the producer
+    /// assumed, keeping borders aligned. Hand-rolled ranges previously missed the BMP
+    /// Dingbats/Misc-Symbols emoji block (0x2600–0x27BF), so cross-marks measured 1 and dragged
+    /// every following column left by a cell.
+    /// </summary>
+    /// <remarks>
+    /// Only ever called for base characters: combining marks, variation selectors, skin-tone
+    /// modifiers and ZWJ sequences are consumed before this in <see cref="Print"/> (see the
+    /// IsCombining/IsEmojiExtender/PrecededByZwj guard). Wcwidth returns -1 for C0/C1 controls,
+    /// which never reach here; 0 for zero-width; we clamp both to 1 so an unexpected glyph still
+    /// occupies a cell (matching the long-standing "width 0 → 1" behavior in Print).
+    /// </remarks>
     private static int RuneWidth(Rune rune)
     {
-        var cp = rune.Value;
-        if (cp == 0) return 0;
-        // Common wide ranges (CJK, Hangul, fullwidth, common emoji blocks).
-        if ((cp >= 0x1100 && cp <= 0x115F) ||   // Hangul Jamo
-            (cp >= 0x2E80 && cp <= 0x303E) ||   // CJK radicals / Kangxi
-            (cp >= 0x3041 && cp <= 0x33FF) ||   // Hiragana..CJK symbols
-            (cp >= 0x3400 && cp <= 0x4DBF) ||   // CJK Ext A
-            (cp >= 0x4E00 && cp <= 0x9FFF) ||   // CJK Unified
-            (cp >= 0xA000 && cp <= 0xA4CF) ||   // Yi
-            (cp >= 0xAC00 && cp <= 0xD7A3) ||   // Hangul syllables
-            (cp >= 0xF900 && cp <= 0xFAFF) ||   // CJK compat
-            (cp >= 0xFF00 && cp <= 0xFF60) ||   // Fullwidth forms
-            (cp >= 0xFFE0 && cp <= 0xFFE6) ||
-            (cp >= 0x1F300 && cp <= 0x1FAFF) || // emoji / symbols
-            (cp >= 0x20000 && cp <= 0x3FFFD))   // CJK Ext B+
-            return 2;
-        return 1;
+        var w = Wcwidth.UnicodeCalculator.GetWidth(rune);
+        return w == 2 ? 2 : 1;
     }
 }

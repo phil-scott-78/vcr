@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDocSite(() => new DocSiteOptions
 {
     SiteTitle = "VCR#",
-    Description = "A CLI Screen Recorder",
+    SiteDescription = "A CLI Screen Recorder",
     SocialImageUrl = "/social.png",
     ColorScheme = new AlgorithmicColorScheme
     {
@@ -19,9 +19,8 @@ builder.Services.AddDocSite(() => new DocSiteOptions
     GitHubUrl = "https://github.com/phil-scott-78/vcr",
     CanonicalBaseUrl = Environment.GetEnvironmentVariable("CanonicalBaseUrl") ?? "https://phil-scott-78.github.io/vcr/",
 
-    // HeaderIcon is an image URL in Pennington, so the inline SVG logo + wordmark
-    // is rendered through HeaderContent instead (matches the canonical DocSite pattern).
-    HeaderIcon = "",
+    // HeaderContent replaces the default icon + SiteTitle link outright, so the
+    // inline SVG logo and wordmark are rendered here.
     HeaderContent = """
                     <a href="/" class="flex items-center gap-2 font-bold text-lg text-base-900 dark:text-base-100">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="transition-all h-5 w-5 text-primary-600 dark:text-primary-400" color="currentColor" fill="none">
@@ -48,11 +47,10 @@ builder.Services.AddDocSite(() => new DocSiteOptions
         new ContentArea("Reference", "reference"),
     ],
 
-    // ConfigureTextMate moved out of DocSiteOptions; register the custom `tape`
-    // grammar through the Pennington highlighting escape hatch instead.
+    // Hand the custom `tape` grammar to Pennington's built-in TextMate highlighter.
     ConfigurePennington = pennington =>
     {
-        pennington.Highlighting.AddHighlighter(new TapeHighlighter());
+        pennington.Highlighting.AddTextMateGrammar("tape", TapeTextmateGrammar.Grammar);
     },
 });
 

@@ -257,31 +257,6 @@ Enter
 Wait
 ```
 
-## Removed and deprecated commands
-
-These commands and settings no longer exist. Using one is a **parse error**.
-
-| Removed | Replacement |
-|---------|-------------|
-| `Copy` | None |
-| `Paste` | None |
-| `Require` | None (the FFmpeg check is automatic) |
-| `Source` | `vcr.toml` presets with `Use`. |
-| `Set Width` / `Set Height` | `Set Cols` / `Set Rows`. |
-| `Set WaitPattern` | A `/regex/` argument on `Wait`. |
-| `Set CssVariables` | None |
-| `Set Margin`, `Set MarginFill`, `Set WindowBarSize`, `Set BorderRadius` | None (`Set Padding` is the only spacing setting). |
-
-These settings still parse but emit a **deprecation warning**:
-
-| Deprecated | Status |
-|------------|--------|
-| `Set StaticOutput true` | Works; use `Set Mode static`. |
-| `Set FitToContent true` | Works; use `Set Size fit`. |
-| `Set StartupDelay`, `Set StartWaitTimeout`, `Set StartBuffer`, `Set LoopOffset`, `Set LetterSpacing`, `Set LineHeight` | Deprecated; has no effect. |
-
-`vcr migrate` rewrites the two deprecated booleans into `mode` / `size` preset keys. Details are in the [configuration options reference](xref:docs.reference.configuration-options).
-
 ## Lexical rules
 
 ### Lines and whitespace

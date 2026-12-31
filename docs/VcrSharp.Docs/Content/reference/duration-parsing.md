@@ -65,9 +65,7 @@ Type@.5 "slow"   # 500 ms between characters for this Type only
 ## Duration settings
 
 The duration-typed settings are `TypingSpeed`, `WaitTimeout`, `InactivityTimeout`,
-`MaxWaitForInactivity`, `ScreenshotInactivityTimeout`, `StartWaitTimeout`, `StartBuffer`,
-`EndBuffer`, `HoldDuration`, and `StartupDelay`. `StartWaitTimeout`, `StartBuffer`, and
-`StartupDelay` are deprecated and have no effect, but their values are still parsed by these rules.
+`MaxWaitForInactivity`, `ScreenshotInactivityTimeout`, `EndBuffer`, and `HoldDuration`.
 Defaults and meanings are in the
 [configuration options reference](xref:docs.reference.configuration-options).
 

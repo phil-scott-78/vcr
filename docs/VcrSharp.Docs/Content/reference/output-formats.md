@@ -173,7 +173,6 @@ own `<video>` element.
 | `Loop false` | Plays once, then holds the final frame | Plays once, then holds the final frame | No effect |
 | `LoopCount N` | Plays `N` times, then holds | Plays `N` times, then holds | No effect |
 | `EndBuffer` | Final frame held this long before the loop restarts (default 1s) | Same | Final frame held this long (not PNG) |
-| `LoopOffset` | Deprecated; has no effect. | Deprecated; has no effect. | Deprecated; has no effect. |
 
 `LoopCount` overrides `Loop`.
 
@@ -192,8 +191,7 @@ and `vcr <tape>`.
 | `.svg` | One static frame of the final screen, **always cropped to content** regardless of `Size` (`fit-height` with `Cols` set keeps the `Cols` width). |
 | `.png` | The final frame at full grid size, the same as in `animated` mode. |
 
-The recording runs the same way in both modes. `Mode static` supersedes the deprecated
-`Set StaticOutput true`.
+The recording runs the same way in both modes.
 
 ```tape
 Output widget.svg

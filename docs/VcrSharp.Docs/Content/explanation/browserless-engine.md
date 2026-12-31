@@ -1,21 +1,14 @@
 ---
-title: "How VCR# Renders a Terminal Without a Browser"
-description: "Why VCR# dropped the browser and now drives a real shell over an in-process PTY into a from-scratch VT500 engine"
+title: "How VCR# Renders a Terminal"
+description: "How VCR# drives a real shell over an in-process PTY, parses its output with a from-scratch VT500 engine, and draws the resulting cell grid"
 uid: "docs.explanation.browserless-engine"
 order: 3050
 ---
 
-## A tool that used to start a browser
-
-Before the rewrite, VCR# recorded terminals by automating a web browser. It started a terminal server,
-pointed a headless Chromium instance at it through Playwright, let xterm.js draw the shell's output into
-a web page, and took screenshots of that page frame by frame. That worked, but rendering a few kilobytes
-of terminal text meant installing a terminal server, downloading a browser, and keeping a full rendering
-engine alive for the length of the recording.
-
-VCR# is now **browserless**. There is no terminal server, Playwright, Chromium, xterm.js, or WebSocket
-anywhere in the pipeline. The work that used to span three processes and a browser happens inside the
-`vcr` process. This page explains what replaced the browser and why the browser could be removed.
+VCR# records a terminal entirely inside the `vcr` process. It runs your shell on a pseudo-terminal it
+owns, parses the shell's output with its own terminal engine, and draws the result itself. No terminal
+server, browser, or other helper process is involved. This page walks through that pipeline and the
+reasoning behind its design.
 
 ## The pipeline, end to end
 
@@ -32,12 +25,12 @@ VCR# records in three stages, all in-process:
    to a renderer. The SVG renderer turns the grid into text and vector paths; the raster renderer turns
    it into a bitmap that FFmpeg can encode into a GIF, MP4, or WebM.
 
-## The grid was always the input
+## The grid is the only input
 
-In the browser-based design, xterm.js parsed the shell's output into a cell grid and drew that grid, and
-the screenshot captured the drawing. The cell grid was the only information that reached the output. The
-browser, the terminal server, and the network hop between them were a way of producing it. An engine that
-builds the same grid in-process can feed the renderers directly, and that is how VCR# works now.
+The cell grid is the only information that reaches the output. The renderers never see the shell, the
+byte stream, or the escape sequences; they see a snapshot of the grid and draw it. Two things follow from
+that. Every output format is drawn from the same snapshots, so an SVG and a GIF of one tape show the same
+content. And the accuracy of a recording depends on the engine that builds the grid.
 
 ## Why the VT engine is the hard part
 
@@ -115,9 +108,10 @@ each output format.
 
 ## What you need to install
 
-Without the browser, VCR# has fewer requirements:
+Because everything runs in-process, VCR# has few requirements:
 
-- **No terminal server or browser.** The engine needs only the .NET tool.
+- **The .NET tool is the whole engine.** The shell, the terminal engine, and the renderers all run
+  inside `vcr`.
 - **SVG output needs nothing external.** The SVG renderer emits text and draws box, block, and powerline
   glyphs as vector paths, so it needs neither FFmpeg nor a font on the machine that renders it. The
   viewer draws the text in its own monospace font. This is why the documentation uses SVG in first-run
@@ -125,11 +119,6 @@ Without the browser, VCR# has fewer requirements:
 - **FFmpeg is the only external binary.** Only the animated raster formats (`.gif`, `.mp4`, and `.webm`)
   need it. SVG, PNG, and frame-directory output are produced in-process. See the
   [FFmpeg options reference](xref:docs.reference.ffmpeg-options) for which formats need it.
-
-> [!NOTE]
-> If you have older tapes or docs that mention starting a browser, a terminal server, or a "startup
-> script," they predate the rewrite. None of those mechanisms exist anymore. The shell, the engine, and
-> the renderers all run inside `vcr`.
 
 ## Platform differences
 

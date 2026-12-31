@@ -225,8 +225,7 @@ vcr migrate ./tapes --write --preset landing --threshold 0.75 -r
 ```
 
 Migration proves equivalence: each rewritten tape resolves to the same realized config and the same
-action sequence as before. It also modernizes any legacy `StaticOutput`/`FitToContent` settings into
-`Mode`/`Size`.
+action sequence as before.
 
 For every flag and its default, see [the CLI commands reference](xref:docs.reference.cli-commands).
 

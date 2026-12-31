@@ -46,9 +46,6 @@ A few rules that follow from `static` mode:
   record, with `Mode static (StaticOutput) requires .svg or .png output files`.
 - **Cropping applies to `.svg` only.** A `.png` `Output` is a single frame of the full grid (not cropped),
   and needs a monospace font installed. See [output formats](xref:docs.reference.output-formats).
-- `Mode static` supersedes the deprecated `Set StaticOutput true`. The old boolean still parses (with a
-  warning) so [`vcr migrate`](xref:docs.how-to.migrate) can read legacy tapes, but write `Mode` in new tapes.
-
 <VcrTape src="../demos/doc-widget.svg" />
 
 > [!NOTE]

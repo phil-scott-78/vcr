@@ -129,20 +129,6 @@ does not apply to them.
 > is not recorded. If a batch of quick, deterministic tapes is slow to render, a shorter
 > `InactivityTimeout` speeds it up, as long as no command pauses for longer than the new value.
 
-## Deprecated timing settings
-
-Three older timing settings still parse so that existing tapes keep working, but they have no effect and
-print a deprecation warning when a tape uses them:
-
-| Setting | Warning |
-|---|---|
-| `StartupDelay` | `'Set StartupDelay' is deprecated — it has no effect; the shell starts immediately.` |
-| `StartWaitTimeout` | `'Set StartWaitTimeout' is deprecated — it has no effect; recording starts when the shell is ready.` |
-| `StartBuffer` | `'Set StartBuffer' is deprecated — it has no effect; leading blank frames are trimmed automatically.` |
-
-Remove them from your tapes. `LoopOffset` is deprecated in the same way; use `EndBuffer` to hold the final
-frame before a loop restarts.
-
 ## See also
 
 - [Wait for output patterns](xref:docs.how-to.waiting): block on a specific line instead of on general quiet

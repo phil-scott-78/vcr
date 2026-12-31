@@ -175,4 +175,4 @@ everywhere rather than a Windows-only or Unix-only mystery.
 - [How interactive recording works](xref:docs.explanation.interactive-recording) — the same engine run in
   reverse, capturing your keystrokes to author a tape instead of playing one back.
 - [Configuration options](xref:docs.reference.configuration-options) — every `Set` setting, including the
-  timing values (`InactivityTimeout`, `MaxWaitForInactivity`) the capture uses to detect the end of a recording.
+  timing values (`InactivityTimeout`, `MaxWaitForInactivity`, `EndBuffer`) that decide how a recording ends.

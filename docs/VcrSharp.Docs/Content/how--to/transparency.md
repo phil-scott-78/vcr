@@ -14,10 +14,11 @@ compositing layer — shows through. Set one option:
 Set TransparentBackground true
 ```
 
-The catch is that **not every output format supports it.** SVG, PNG, the frame directory, and WebM render
-with real transparency. GIF and MP4 are not a supported combination: nothing paints the theme background
-back in for them, so the result is not what you want. Pick a format that matches what you need before you
-record; the [output formats reference](xref:docs.reference.output-formats) has the full per-format details.
+The catch is that **not every output format can carry transparency.** SVG, PNG, the frame directory, and
+WebM render with real transparency. GIF and MP4 cannot, so VCR# always renders them on the theme's
+background color, whatever `TransparentBackground` says. Pick a format that matches what you need before
+you record; the [output formats reference](xref:docs.reference.output-formats) has the full per-format
+details.
 
 ## The Transparency Matrix
 
@@ -27,15 +28,13 @@ record; the [output formats reference](xref:docs.reference.output-formats) has t
 | **PNG** | Real alpha |
 | **Frames** (extension-less directory) | Real alpha (per-frame PNG) |
 | **WebM** | Real alpha (libvpx-vp9, `yuva420p`) |
-| **GIF** | **Not supported** — the background comes out transparent with hard, 1-bit edges, not the theme color |
-| **MP4** | **Not supported** — the background comes out near-black, not the theme color (libx264, `yuv420p`) |
+| **GIF** | Opaque — rendered on the theme background |
+| **MP4** | Opaque — rendered on the theme background (libx264, `yuv420p`) |
 
-> [!IMPORTANT]
-> Do not combine `Set TransparentBackground true` with a `.gif` or `.mp4` output. VCR# renders the frames
-> without a background and nothing composites them onto the theme's background color afterwards, so a GIF
-> ends up with a cut-out transparent background and an MP4 with a near-black one. Set
-> `TransparentBackground false` for GIF and MP4. If you need a moving recording with transparency, use
-> **WebM**.
+> [!NOTE]
+> `Set TransparentBackground true` does no harm to a `.gif` or `.mp4` output: those are painted on the
+> theme's background color so they look the same as with the setting off. If you need a moving recording
+> with transparency, use **WebM**.
 
 ## See It Through the Page
 
@@ -72,33 +71,31 @@ like all raster formats, needs a monospace system font installed.
 ## Make a Transparent Video
 
 Only **WebM** carries an alpha channel. Declare a `.webm` output (FFmpeg required) and the same
-`TransparentBackground` setting:
+`TransparentBackground` setting. You can list an `.mp4` next to it as an opaque fallback:
 
 ```tape
 Set TransparentBackground true
 
 Output demo.webm    # real transparency (libvpx-vp9, yuva420p)
+Output demo.mp4     # opaque, on the theme background
 
 Type "echo 'alpha video'"
 Enter
 Wait
 ```
 
-The resulting file keeps its alpha and can be layered over any background in a web page (in an HTML
-`<video>` element) or a video editor. Keep an `.mp4` or `.gif` output out of the same tape: all outputs of
-a tape share one `TransparentBackground` value, so render the opaque formats from a separate tape or a
-second run with `--set TransparentBackground=false`.
+The WebM keeps its alpha and can be layered over any background in a web page (in an HTML `<video>`
+element) or a video editor. The MP4 from the same tape is the same recording on the theme's background.
 
 > [!TIP]
 > WebM transparency is well supported in modern browsers but not in every video player or editor. If a
-> target tool can't render alpha WebM, fall back to PNG/SVG for stills or composite the WebM yourself.
+> target tool can't render alpha WebM, fall back to PNG/SVG for stills or use the opaque MP4.
 
-## Why Not GIF and MP4
+## Why GIF and MP4 Are Opaque
 
 H.264 (`yuv420p`) MP4 has no alpha channel at all, and GIF has only on/off transparency per pixel, so
-neither can carry a smooth transparent background. VCR# does not fall back to the theme background for
-them: the frames are rendered without one, so the MP4 encoder sees near-black where the background should
-be and the GIF encoder marks it transparent. Set `TransparentBackground false` for these formats. See the
+neither can carry a smooth transparent background. Rather than produce a broken file, VCR# paints the
+theme's background behind every frame for these two formats. See the
 [output formats reference](xref:docs.reference.output-formats) for the full per-format behavior and the
 [FFmpeg options](xref:docs.reference.ffmpeg-options) VCR# uses for each codec.
 
@@ -107,8 +104,8 @@ be and the GIF encoder marks it transparent. Set `TransparentBackground false` f
 - **Embedding in a docs page or README, or compositing a still** → SVG (lightest, no FFmpeg, no font) or
   PNG.
 - **A moving recording that must show through its background** → WebM.
-- **Maximum compatibility and you don't need transparency** → GIF or MP4, with `TransparentBackground false`
-  and a `Theme` whose background suits the page.
+- **Maximum compatibility and you don't need transparency** → GIF or MP4. They are always opaque, so pick a
+  `Theme` whose background suits the page.
 
 ## See also
 

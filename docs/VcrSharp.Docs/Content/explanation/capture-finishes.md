@@ -60,10 +60,16 @@ the answer: what the tape itself waits for, and what VCR# does after the last ta
 ### During the tape: `Sleep` and `Wait`
 
 While the tape is running, nothing waits unless the tape says so. `Sleep` pauses for a fixed time.
-`Wait /pattern/` polls the visible screen until the regular expression matches. A bare `Wait` with no
+`Wait /pattern/` polls the terminal's text until the regular expression matches. A bare `Wait` with no
 pattern does the same thing with a built-in pattern for the shell prompt, so in a tape that types into
 an interactive shell it means "wait until the prompt is back." It is a pattern match, not an inactivity
 timer.
+
+Where a `Wait` looks is its *scope*. The default, `Wait+Buffer`, searches the visible grid plus any rows
+that have scrolled off the top since the previous `Wait`, so output that arrives fast enough to leave the
+screen before the next poll is still found. (That history is a bounded scrollback of 1,000 rows.)
+`Wait+Screen` searches only the visible grid, and `Wait+Line` only the row the cursor is on. Text that
+is still visible from before the previous `Wait` can match again in the `Buffer` and `Screen` scopes.
 
 Every `Wait` has a deadline — `WaitTimeout`, 15 seconds by default, overridable per command with
 `Wait@timeout` — and a `Wait` that reaches it fails the recording with a timeout error rather than
@@ -72,9 +78,10 @@ hanging.
 `Exec` changes one thing here. A tape with an `Exec` does not run an interactive shell: all of the tape's
 `Exec` lines are joined into one command line that is launched, hidden, when the recording starts, and
 the shell exits when that command line finishes. `Exec` is therefore not a step the tape waits on. And
-because a shell that has exited will never print another prompt, any `Wait` in an `Exec` tape is treated
-as satisfied once the process has exited, whether or not its pattern ever appeared. A bare `Wait` in an
-`Exec` tape therefore means "wait until the command has exited."
+because a shell that has exited will never print another prompt, a bare `Wait` in an `Exec` tape is
+satisfied by the process exiting: it means "wait until the command has exited." A `Wait /pattern/` gets
+no such pass. If the process exits and the pattern never appeared, the wait fails the recording at once,
+since the text it was waiting for can no longer arrive.
 
 ### After the tape: one settle
 
@@ -95,16 +102,21 @@ before it has printed anything.
 
 After the settle, VCR# appends one last frame of the settled grid if it differs from the last frame
 captured. That guarantees the final frame of every recording is the program's *finished* output, never a
-frame caught halfway through a repaint. The settle is also where the hold on the final frame comes from:
-the time spent waiting for quiet is part of the recording's duration, so the last frame stays on screen
-for that long. Lower `InactivityTimeout` for a shorter ending; add a trailing `Sleep` for a longer one.
+frame caught halfway through a repaint.
+
+The settle decides when the output has finished, and so how long `vcr` takes to run — but the idle time
+it spends confirming that nothing more is coming is not part of the recording. The recording's length is
+set by **`EndBuffer`** (default 1s; `HoldDuration` is an alias): it ends `EndBuffer` after its last
+moment of interest, which is the last change to the screen or the end of the tape's commands, whichever
+is later. So the final frame is held for one second by default. Raise `EndBuffer` for a longer hold; a
+trailing `Sleep` also extends the ending, because it moves the end of the tape's commands later.
 
 > [!NOTE]
-> These are `Set` durations, so they go through `TimeSpan.Parse`, where a **bare integer means days**.
-> Always write units: `Set InactivityTimeout 3s`, not `Set InactivityTimeout 3`. The
-> [duration parsing reference](xref:docs.reference.duration-parsing) covers every trap.
+> In these `Set` durations a bare number is seconds, so `Set EndBuffer 3` and `Set EndBuffer 3s` mean the
+> same thing. The
+> [duration parsing reference](xref:docs.reference.duration-parsing) covers the units.
 
-The settle is what makes a trailing `Sleep` unnecessary in most tapes. Its limit is a program that goes
+The settle and `EndBuffer` together are what make a trailing `Sleep` unnecessary in most tapes. Its limit is a program that goes
 silent for longer than `InactivityTimeout` in the middle of its work: the settle cannot tell that pause
 from the end. That is the case for an explicit [`Wait`](xref:docs.how-to.waiting) on text you know the
 program prints last.

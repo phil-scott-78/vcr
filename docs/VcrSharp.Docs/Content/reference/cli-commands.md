@@ -32,7 +32,7 @@ Record or play a tape to the output target(s) declared by its `Output` lines.
 
 **Output targets** are chosen by each `Output` path's extension: `.svg`, `.gif`, `.mp4`, `.webm`, `.png`, or an extension-less path for a directory of PNG frames. Any other extension is skipped with a warning and the run still exits 0. Relative output paths resolve against the current directory. See the [output formats reference](xref:docs.reference.output-formats) for per-extension behavior.
 
-If any output is `.gif`, `.mp4`, or `.webm` and `ffmpeg` is not on `PATH`, the command exits with code 1 before recording.
+Before the shell is launched, the command exits with code 1 if a setting is invalid (`Error: Invalid settings:` followed by one line per problem), or if any output is `.gif`, `.mp4`, or `.webm` and `ffmpeg` is not on `PATH`. A tape with no `Output` at all is allowed; it records and writes only its `Screenshot`s.
 
 **Options**
 
@@ -44,11 +44,11 @@ If any output is `.gif`, `.mp4`, or `.webm` and `ffmpeg` is not on `PATH`, the c
 
 `--set`:
 
-- Matches setting names **case-insensitively** and replaces the matching `Set` from the tape or from a preset (a tape with `Set Theme "Nord"` becomes One Dark under `--set theme="One Dark"`).
-- Is exempt from the tape's once-only and before-actions rules.
-- Is applied **without validation**. A key that is not a setting name is **silently ignored** — no error, no warning.
+- The key must be a setting name (matched **case-insensitively**). An unknown or removed name stops the run with `--set KEY=VALUE: Unknown setting name 'KEY'`, plus a "Did you mean…?" suggestion when one is close.
+- The value is read as a tape `Set` value: durations with units (`--set WaitTimeout=5s`), booleans, numbers, and bare words (`--set Size=fit-height`). A value that is not a single such token — a path, or a name with a space such as `--set Theme="One Dark"` — is taken as a literal string.
+- It replaces the matching `Set` from the tape or from a preset, and is exempt from the tape's once-only and before-actions rules.
 - When the same key is given more than once, the first value is used.
-- Takes the value as raw text. For duration settings this means unit suffixes are **not** accepted: `--set WaitTimeout=5s` fails with `String '5s' was not recognized as a valid TimeSpan.` Use `hh:mm:ss` (`--set WaitTimeout=00:00:05`); a bare integer means days. `TypingSpeed` is the exception: a bare integer is milliseconds (`--set TypingSpeed=40`). See the [duration parsing reference](xref:docs.reference.duration-parsing).
+- The resulting settings go through the same checks as tape settings before the shell launches; see the [configuration options reference](xref:docs.reference.configuration-options).
 
 `-o`/`--output` **appends** to the tape's own `Output` lines rather than replacing them — the tape's outputs are still produced, plus each `-o` target (for example `-o demo.svg -o demo.gif`).
 
@@ -56,13 +56,13 @@ See the [CLI overrides how-to](xref:docs.how-to.cli-overrides) for task-oriented
 
 ## `vcr validate <tape-file>`
 
-Parse a tape and resolve its presets and macros, then print a count of each resolved command type. Nothing is recorded.
+Parse a tape, resolve its presets and macros, check its settings, then print a count of each resolved command type. Nothing is recorded.
 
 **Positional argument**
 
 - `<tape-file>` — path to the `.tape` file. A missing file exits with code 1.
 
-This command takes no options. It reports parse errors, `vcr.toml` errors, and deprecation or `Mode`/`Size` value warnings. It does **not** apply setting values, so a value of the wrong type (for example `Set Cols abc`) passes `validate` and fails only when recorded. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
+This command takes no options. It reports parse errors, `vcr.toml` errors, deprecation and `Mode`/`Size` value warnings, and — by applying the settings the way a recording would — wrong-type and out-of-range setting values. It exits with code 1 on any error. It does not see `--set` or `-o` overrides, which exist only on the default command. For the grammar, see the [tape syntax reference](xref:docs.reference.tape-syntax).
 
 ## `vcr themes`
 
@@ -108,7 +108,7 @@ Run `<command>` and write a **static SVG** screenshot of its final output, cropp
 | `--font-size` | | int (px) | `22` | Font size in pixels. |
 | `--disable-cursor` | | flag | off | Hide the cursor in the capture. |
 | `--transparent-background` | | flag | off | Omit the background. |
-| `--end-buffer` | | duration | — | Accepted; currently has no effect. The value must still parse: a number with `ms` or `s`, or a bare number (milliseconds). `m` is not accepted. |
+| `--end-buffer` | | duration | `1s` | Sets `EndBuffer`, with the same value rules as `Set EndBuffer`: `ms`/`s`/`m` units, a bare number is seconds. For `capture` it is how long the final frame is held; it has no visible effect on `snap`, which writes a single frame. |
 | `--verbose` | `-v` | flag | off | Enable verbose logging. |
 
 > [!IMPORTANT]
@@ -116,7 +116,7 @@ Run `<command>` and write a **static SVG** screenshot of its final output, cropp
 
 ## `vcr capture <command>`
 
-Run `<command>` and write an **animated SVG** of its full output. `capture` does not crop: the SVG uses the default `Size grid` canvas, which is at least 1200×600 pixels and grows to contain the terminal grid.
+Run `<command>` and write an **animated SVG** of its full output. `capture` does not crop: the SVG canvas is the terminal grid (`--cols` × `--rows` cells, 80×24 by default), growing only if the output is wider.
 
 **Positional argument**
 

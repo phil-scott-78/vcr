@@ -25,14 +25,14 @@ You'll need a terminal and about 15 minutes.
 Create a new file called `demo.tape`:
 
 ```tape
-Output "typing-demo.svg"
+Output typing-demo.svg
 
 Set Cols 100
 Set Rows 30
 Set Theme "Dracula"
 ```
 
-These lines set the output target and terminal appearance. The `.svg` extension means VCR# emits an animated SVG, which needs no FFmpeg. The path is quoted because it contains a hyphen; an unquoted path may only contain letters, digits, `_`, `.`, `/`, and `\`. You'll add the typing commands next.
+These lines set the output target and terminal appearance. The `.svg` extension means VCR# emits an animated SVG, which needs no FFmpeg. You'll add the typing commands next.
 
 ## Step 2: Add a typing command
 
@@ -54,7 +54,7 @@ vcr demo.tape
 Open `typing-demo.svg`. The text appears character by character at the default typing speed, then `Sleep 500ms` holds for half a second.
 
 > [!NOTE]
-> Always write the unit on a duration: `Sleep 500ms`, `Sleep 1s`. A bare number in `Sleep` or `Wait@` is read as **seconds**, not milliseconds, and a bare `Sleep 1` followed by a key line such as `Enter` fails to parse. See [Duration Parsing](xref:docs.reference.duration-parsing) for the full set of traps.
+> A bare number in a duration is read as **seconds**, not milliseconds: `Sleep 1` is one second. Write the unit (`ms`, `s`, `m`) to make a tape easy to read, as in `Sleep 500ms`. See [Duration Parsing](xref:docs.reference.duration-parsing) for the details.
 
 Notice the typo: "Helo" instead of "Hello". You'll fix it by simulating realistic editing in the next step.
 
@@ -63,7 +63,7 @@ Notice the typo: "Helo" instead of "Hello". You'll fix it by simulating realisti
 Replace the contents of `demo.tape` with this. It moves the cursor back into the word, deletes the wrong character, and retypes so "Helo" becomes "Hello":
 
 ```tape
-Output "typing-demo.svg"
+Output typing-demo.svg
 
 Set Cols 100
 Set Rows 30
@@ -115,7 +115,7 @@ Set TypingSpeed 120ms
 Run `vcr demo.tape` again and the whole line is typed at half the default pace.
 
 > [!IMPORTANT]
-> `TypingSpeed` is the one duration setting where a **bare number means milliseconds** (`Set TypingSpeed 120` is 120 ms), unlike other `Set` durations where a bare integer is parsed as days. Writing `120ms` is still the clearest choice. See [Duration Parsing](xref:docs.reference.duration-parsing).
+> `TypingSpeed` is the one duration setting where a **bare number means milliseconds** (`Set TypingSpeed 120` is 120 ms); in every other `Set` duration a bare number is seconds. Writing `120ms` is still the clearest choice. See [Duration Parsing](xref:docs.reference.duration-parsing).
 
 ### Override a single command with `Type@speed`
 
@@ -128,7 +128,7 @@ Type@200ms "\"the important bit\""
 
 These two lines are an illustration, not part of your `demo.tape`. To try the override in your own tape, change the correction in Step 3 from `Type "lo"` to `Type@200ms "lo"` so the fix is typed slowly.
 
-In a `Type@speed` override, a bare number is read as **seconds**, so `Type@0.5 "slow"` types each character half a second apart. The number needs a leading digit (`0.5`, not `.5`). Use `ms` when you mean milliseconds.
+In a `Type@speed` override, a bare number is read as **seconds**, so `Type@0.5 "slow"` types each character half a second apart. Use `ms` when you mean milliseconds.
 
 Here is a recording that types one command at the tape's `TypingSpeed` and the next with a slower `Type@180ms` override:
 
@@ -169,7 +169,7 @@ Your typing demo technique is ideal for documentation, but what if you want to c
 Here is the full `demo.tape` file, with the slower global cadence from Step 4 and the Monokai theme from Step 5:
 
 ```tape
-Output "typing-demo.svg"
+Output typing-demo.svg
 
 Set Cols 100
 Set Rows 30

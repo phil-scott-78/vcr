@@ -50,7 +50,11 @@ vcr snap "Get-ChildItem" -o files.svg --theme "Dracula" --disable-cursor --trans
 vcr capture "dotnet --version" -o ver.svg
 ```
 
-`capture` records a frame each time the screen changes and stops once the output has been quiet for 5 seconds (or after 2 minutes in total), then renders an event-driven animated SVG. That quiet period becomes the hold on the final frame.
+`capture` records a frame each time the screen changes and decides the command is finished once the output has been quiet for 5 seconds (or after 2 minutes in total), then renders an event-driven animated SVG. That quiet wait is not part of the animation: the SVG holds its final frame for 1 second after the last screen change, or for as long as you ask with `--end-buffer`:
+
+```powershell
+vcr capture "dotnet --version" -o ver.svg --end-buffer 3s
+```
 
 <VcrTape src="../demos/quick-capture.svg" />
 
@@ -79,7 +83,7 @@ Both commands take the same options:
 | `--font-size` | Font size in pixels (default `22`). |
 | `--disable-cursor` | Hide the cursor in the output. |
 | `--transparent-background` | Render on a transparent background. SVG supports real alpha, so this works. |
-| `--end-buffer` | Accepted, but currently has no effect. |
+| `--end-buffer` | How long `capture` holds the final frame after the last screen change (default `1s`). Units `ms`/`s`/`m`; a bare number means seconds. No visible effect on `snap`, which writes a single frame. |
 | `-v, --verbose` | Enable verbose logging. |
 
 > [!NOTE]
@@ -107,13 +111,15 @@ Reach for a tape file when you need simulated typing, multiple commands with pre
 
 ```tape
 Set Mode static
-Set WaitTimeout 120s
+Set WaitTimeout 2m
 Output "output.svg"
 Exec "slow-command"
 Wait
 ```
 
-**`snap` captures too early.** The wait also ends as soon as any line on screen ends with `>` (it is matched as a shell prompt). If your command prints such a line before it finishes, use the tape above with an explicit `Wait /pattern/` for text that marks the end.
+**`snap` captures too early.** The wait also ends as soon as any line on screen ends with `>` (it is matched as a shell prompt). If your command prints such a line before it finishes, use the tape above with an explicit `Wait /pattern/` for text that marks the end. (A pattern `Wait` fails the recording if the command exits without printing it.)
+
+**The `capture` animation restarts before the last frame can be read.** Hold it longer with `--end-buffer 3s`.
 
 **`capture` stops before the command finishes.** `capture` ends when the output has been quiet for 5 seconds. For a command with longer silences, use a tape and raise `InactivityTimeout` — see [Tune capture timing](xref:docs.how-to.timing).
 

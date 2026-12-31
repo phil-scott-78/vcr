@@ -73,10 +73,10 @@ Before recording, check that the tape parses cleanly:
 vcr validate demo.tape
 ```
 
-`validate` parses the tape and resolves any config, then prints a table of command counts — but records nothing.
-It's your safety net for syntax: if you mistyped a command or setting name, you get a clear error (often with a
-"Did you mean…?" suggestion) in a second, instead of waiting for a recording to fail. It checks that the tape
-parses, not that its values make sense, so a table with no errors means the tape is ready to try.
+`validate` parses the tape, resolves any config, and checks the settings, then prints a table of command counts —
+but records nothing. It's your safety net: if you mistyped a command or setting name, or gave a setting a value
+that can't work, you get a clear error (often with a "Did you mean…?" suggestion) in a second, instead of waiting
+for a recording to fail. When the table prints with no errors, the tape is ready to run.
 
 ## Run it
 
@@ -88,7 +88,9 @@ vcr demo.tape
 
 VCR# launches a real shell in-process, types your commands, records the output, and writes `demo.svg`. There's
 no browser to start and nothing to encode for SVG. After the last command VCR# waits for the output to go quiet —
-about five seconds by default — so the run takes a few seconds longer than the tape itself.
+about five seconds by default — before it writes the file, so the command takes a few seconds longer to run
+than the recording lasts. That wait is not part of the recording, which ends about a second after the output
+appears.
 
 ## View the result
 

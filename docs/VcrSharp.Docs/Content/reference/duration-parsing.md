@@ -5,8 +5,8 @@ uid: "docs.reference.duration-parsing"
 order: 4350
 ---
 
-VCR# accepts time values in several places, and they do not all parse the same way. This page is
-the reference for duration units and for what a number **without** a unit means in each position.
+This page is the reference for duration units and for what a number **without** a unit means in
+each place a duration can be written.
 
 String quoting, number literals, and the rest of the lexical rules are in the
 [tape syntax reference](xref:docs.reference.tape-syntax). The catalog of settings is the
@@ -15,41 +15,32 @@ String quoting, number literals, and the rest of the lexical rules are in the
 ## Duration literals
 
 A duration literal is a number immediately followed by a unit suffix, with **no space** between
-them. The number may be an integer or a decimal with a leading digit (`0.5s`, not `.5s`). Units are
-lowercase.
+them. The number may be an integer or a decimal, including a leading-dot decimal (`.5s`). The unit
+must end the word.
 
 | Suffix | Unit | Example |
 | --- | --- | --- |
 | `ms` | milliseconds | `250ms` |
-| `s` | seconds | `2s`, `1.5s` |
-| `m` | minutes | `1m`, `0.5m` — **not accepted in a tape `Set` value** (see below) |
+| `s` | seconds | `2s`, `1.5s`, `.5s` |
+| `m` | minutes | `1m`, `0.5m` |
 
 ```tape
 Set InactivityTimeout 250ms
 Set WaitTimeout 1.5s
-Set MaxWaitForInactivity 120s
+Set MaxWaitForInactivity 2m
 Sleep 750ms
-Sleep 2m
 ```
-
-> [!IMPORTANT]
-> The minutes suffix is a **parse error in a tape `Set` value**: `Set WaitTimeout 2m` fails with
-> ``unexpected identifier `m` ``. Write the value in seconds (`Set WaitTimeout 120s`). `m` works in
-> tape command arguments (`Sleep 2m`, `Wait@10m`) and in unquoted `vcr.toml` values
-> (`waitTimeout = 2m`).
 
 ## Summary by position
 
-| Position | With a unit | Bare integer | Bare decimal |
-| --- | --- | --- | --- |
-| Tape command argument: `Sleep`, `Type@`, key `@`, `Wait@` | `ms`, `s`, `m` | **seconds** | seconds (`0.5` = 500ms) |
-| Tape `Set` of a duration setting | `ms`, `s` only — `m` is a parse error | **days** | error |
-| Tape `Set TypingSpeed` | `ms`, `s` only — `m` is a parse error | **milliseconds** | error |
-| `vcr.toml` preset key (unquoted) | `ms`, `s`, `m` | same as tape `Set` | error |
-| `--set KEY=VALUE` on the command line | **error** — use `hh:mm:ss` | days (`TypingSpeed`: milliseconds) | error |
-| `vcr snap` / `vcr capture` `--end-buffer` | `ms`, `s` only | milliseconds | milliseconds |
+| Position | With a unit | Number without a unit |
+| --- | --- | --- |
+| Tape command argument: `Sleep`, `Type@`, key `@`, `Wait@` | `ms`, `s`, `m` | **seconds** |
+| `Set` of a duration setting — in a tape, a `vcr.toml` preset, or `--set` | `ms`, `s`, `m` | **seconds** |
+| `Set TypingSpeed` — in a tape, a `vcr.toml` preset, or `--set` | `ms`, `s`, `m` | **milliseconds** |
+| `vcr snap` / `vcr capture` `--end-buffer` | `ms`, `s`, `m` | **seconds** |
 
-Writing an explicit `ms` or `s` unit is unambiguous everywhere except `--set`.
+Decimals are allowed everywhere (`0.5`, `.5`).
 
 ## Tape command arguments
 
@@ -57,77 +48,71 @@ Writing an explicit `ms` or `s` unit is unambiguous everywhere except `--set`.
 number with no unit as **seconds**.
 
 ```tape
-Sleep 0.5        # 500 milliseconds
+Sleep 1          # 1 second
+Sleep .5         # 500 milliseconds
 Sleep 750ms      # explicit unit
+Sleep 2 s        # the unit may be a separate word
 Wait@2 /ready/   # time out after 2 seconds
-Type@0.5 "slow"  # 500 ms between characters for this Type only
+Type@.5 "slow"   # 500 ms between characters for this Type only
 ```
 
-- A decimal needs a leading digit. `Type@.5 "slow"` is a parse error; write `Type@0.5`.
+- After a bare number, a separate `ms`, `s`, or `m` word (any case) is read as its unit. Any other
+  word starts the next command.
 - A zero value on `Type@`, a key `@`, or `Wait@` is treated as "not given" and the default applies.
+- On a special key, `@speed` is the gap **between repeats** (`Down@100ms 3`); it has no effect on a
+  single press.
 
-**Prefer an explicit unit on `Sleep`.** Line breaks are not significant, and a bare number may be
-followed by a separate unit word, so a bare-number `Sleep` followed by a special-key line reads the
-key name as the unit and fails. `Sleep 1s` followed by `Enter` is fine.
-
-```text
-Sleep 1
-Enter        # error: Invalid duration unit: Enter
-```
-
-On a special key, `@speed` is the gap **between repeats** (`Down@100ms 3`); it has no effect on a
-single press.
-
-## `Set` duration values
-
-In a tape, a duration literal with an `ms` or `s` unit works for every duration setting. The `m`
-unit does not: `Set WaitTimeout 2m` is a parse error, so write `120s`.
-
-A value **without** a unit is passed to .NET's `TimeSpan.Parse`:
-
-- A bare integer is a number of **days**. `Set WaitTimeout 5` is five days, not five seconds.
-- A bare decimal (`Set WaitTimeout 1.5`) is a format error at record time.
-
-```tape
-Set WaitTimeout 5s     # 5 seconds
-```
-
-`TypingSpeed` is the one exception: a bare integer there is **milliseconds**, so
-`Set TypingSpeed 60` and `Set TypingSpeed 60ms` are the same.
+## Duration settings
 
 The duration-typed settings are `TypingSpeed`, `WaitTimeout`, `InactivityTimeout`,
 `MaxWaitForInactivity`, `ScreenshotInactivityTimeout`, `StartWaitTimeout`, `StartBuffer`,
-`EndBuffer`, `HoldDuration`, and `StartupDelay`. The last five are accepted but currently have no
-effect; defaults and meanings are in the
+`EndBuffer`, `HoldDuration`, and `StartupDelay`. `StartWaitTimeout`, `StartBuffer`, and
+`StartupDelay` are deprecated and have no effect, but their values are still parsed by these rules.
+Defaults and meanings are in the
 [configuration options reference](xref:docs.reference.configuration-options).
 
-`vcr validate` does not apply setting values, so neither the days trap nor a bare-decimal error is
-reported by it.
+A duration setting accepts the same value forms wherever it is set:
 
-## `vcr.toml` preset values
+| Value form | Example | Meaning |
+| --- | --- | --- |
+| Duration literal | `5s`, `500ms`, `2m` | As written. |
+| Bare number | `5`, `0.5` | **Seconds.** For `TypingSpeed` only, **milliseconds**. |
+| Quoted number with a unit | `"5s"`, `"500ms"`, `"2m"` | As written. |
+| `hh:mm:ss` string | `"00:00:05"` | A .NET `TimeSpan`. Must be quoted in a tape. |
 
-An unquoted value shaped like a duration literal (`endBuffer = 5s`, `waitTimeout = 250ms`) is parsed
-as a duration. Anything else follows the tape `Set` rules: a bare integer is days (milliseconds for
-`typingSpeed`). A **quoted** duration (`waitTimeout = "5s"`) is a plain string and fails with a
-format error when a tape that uses the preset is recorded.
-
-## `--set` on the command line
-
-`--set` passes its value through as raw text, so unit suffixes are not understood:
-
-```bash
-vcr demo.tape --set WaitTimeout=00:00:05   # 5 seconds
-vcr demo.tape --set TypingSpeed=40         # 40 ms
+```tape
+Set WaitTimeout 5              # 5 seconds, the same as 5s
+Set TypingSpeed 60             # 60 milliseconds, the same as 60ms
+Set InactivityTimeout "2s"     # quoted, with a unit
+Set MaxWaitForInactivity "00:01:00"
 ```
 
-- `--set WaitTimeout=5s` fails: `String '5s' was not recognized as a valid TimeSpan.`
-- `--set WaitTimeout=5` is five days.
-- `TypingSpeed` accepts a bare integer as milliseconds; `--set TypingSpeed=40ms` fails.
+### In `vcr.toml`
+
+Preset values follow the same table: `waitTimeout = 5s`, `waitTimeout = 5`, `waitTimeout = "5s"`,
+and `waitTimeout = 00:00:05` are all five seconds.
+
+### With `--set`
+
+`--set` values are read as tape `Set` values:
+
+```bash
+vcr demo.tape --set WaitTimeout=5s --set TypingSpeed=40
+vcr demo.tape --set WaitTimeout=00:00:05
+```
+
+### Range checks
+
+`WaitTimeout` must be greater than zero; `TypingSpeed`, `InactivityTimeout`,
+`MaxWaitForInactivity`, and `EndBuffer` must not be negative. A value that cannot be read as a duration fails with
+`Invalid value '<value>' for setting '<name>'`. Both are reported by `vcr validate` and by
+`vcr <tape>` before the shell launches.
 
 ## `--end-buffer` on `snap` and `capture`
 
-`--end-buffer` has its own parser: a number followed by `ms` or `s`, or a bare number meaning
-milliseconds. `m` is not accepted. The option is accepted but currently has no effect.
+`--end-buffer` sets `EndBuffer` and accepts the same value forms as the setting:
+`--end-buffer 500ms`, `--end-buffer 2s`, `--end-buffer 0.05m`, and `--end-buffer 3` (three
+seconds).
 
 ## See also
 

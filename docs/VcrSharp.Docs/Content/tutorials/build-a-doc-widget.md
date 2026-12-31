@@ -59,8 +59,8 @@ Open `table.svg`. You'll see the table — but it's an animation that plays the 
 are wrong for a still figure. You'll fix them next.
 
 > [!TIP]
-> After the last tape command, VCR# waits for the output to go quiet before it writes the file, so you don't need a
-> trailing `Sleep` just to "hold" the result. See
+> After the last tape command, VCR# waits for the output to go quiet before it writes the file, and an animated
+> recording holds its final frame for a second, so you don't need a trailing `Sleep` just to "hold" the result. See
 > [How capture decides a recording is finished](xref:docs.explanation.capture-finishes).
 
 ## Step 2: Freeze it with Mode static
@@ -83,8 +83,9 @@ Run `vcr table.tape` again and open the SVG. Now it's a single still frame of th
 and columns are gone, because a static SVG is always cropped to its content.
 
 > [!IMPORTANT]
-> `Mode static` only changes `.svg` outputs. Other extensions are encoded as usual — a `.gif` Output in a static
-> tape still produces an ordinary animated GIF — so keep a widget's `Output` as `.svg`.
+> In `static` mode every `Output` must be `.svg` or `.png` — those are the single-frame formats. A `.gif`, `.mp4`,
+> or `.webm` Output is rejected before the recording starts, by both `vcr validate` and `vcr`. Here you're writing
+> `.svg`, so you're fine.
 
 ## Step 3: Know what the crop does
 
@@ -96,9 +97,9 @@ The `Size` setting controls the same crop, and it matters in two cases:
 
 - **Animated SVG.** An animated recording keeps the full grid unless you add `Set Size fit`, which crops the canvas
   to the content in both dimensions.
-- **A row of widgets at one width.** `Set Size "fit-height"` crops only the height and keeps the full grid width, so
+- **A row of widgets at one width.** `Set Size fit-height` crops only the height and keeps the full grid width, so
   several widgets scale to the same apparent font size when they are displayed side by side. It keeps the width only
-  when the tape sets `Cols` explicitly, and the hyphenated value must be quoted. See
+  when the tape sets `Cols` explicitly. See
   [Size](xref:docs.reference.configuration-options).
 
 Here is the first case — an *animated* capture of a table with `Set Size fit`, where the canvas hugs the table

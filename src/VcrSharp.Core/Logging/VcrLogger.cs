@@ -14,9 +14,10 @@ public static class VcrLogger
     private static bool _isConfigured;
 
     /// <summary>
-    /// Gets the current logger instance.
+    /// Gets the current logger instance. Before <see cref="Configure"/> is called this is a silent
+    /// logger, so library code (and tests) that log never fail just because no host configured logging.
     /// </summary>
-    public static ILogger Logger => _logger ?? throw new InvalidOperationException("Logger not configured. Call Configure() first.");
+    public static ILogger Logger => _logger ?? Serilog.Core.Logger.None;
 
     /// <summary>
     /// Configures the global logger with the specified verbosity.

@@ -48,45 +48,78 @@ public sealed class TerminalPage(IPtyProcess pty, VtScreen screen, Lock gate, Se
         await Task.Delay(KeyPaceMs, cancellationToken);
     }
 
+    // Scrollback position when the previous Wait finished. `Wait+Buffer` searches the rows that
+    // scrolled off since then plus the visible screen, so fast output that has already left the
+    // screen is not missed.
+    private long _waitMark;
+
+    /// <summary>
+    /// <c>Wait+Screen</c> (<paramref name="scope"/> "screen") searches the visible grid;
+    /// <c>Wait+Line</c> ("line") searches only the row the cursor is on.
+    /// </summary>
     public async Task<bool> WaitForPatternAsync(Regex pattern, string scope, int timeoutMs, CancellationToken cancellationToken)
     {
-        var sw = Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < timeoutMs)
+        var lineOnly = string.Equals(scope, "line", StringComparison.OrdinalIgnoreCase);
+        string Text() => lineOnly ? CursorLineText() : ScreenText();
+        try
         {
-            if (pattern.IsMatch(ScreenText())) return true;
-            if (pty.HasExited) { await SettleAfterExitAsync(cancellationToken); return true; }
-            await Task.Delay(25, cancellationToken);
+            return await WaitForAsync(pattern, Text, timeoutMs, cancellationToken);
         }
-        return pattern.IsMatch(ScreenText());
+        finally
+        {
+            MarkWaitFinished();
+        }
     }
 
+    /// <summary>
+    /// <c>Wait+Buffer</c> (the default scope): searches everything that scrolled off the top of the
+    /// screen since the previous Wait, followed by the visible screen. The returned strings are the
+    /// text that was searched; the mark itself is kept here, on the page.
+    /// </summary>
     public async Task<(bool Matched, string UpdatedPersistentBuffer, string UpdatedLastSnapshot)>
         WaitForPatternInPersistentBufferAsync(Regex pattern, string persistentBuffer, string lastSnapshot,
             int timeout = 15000, CancellationToken cancellationToken = default)
     {
-        var sw = Stopwatch.StartNew();
-        var text = ScreenText();
-        while (sw.ElapsedMilliseconds < timeout)
+        try
         {
-            text = ScreenText();
-            if (pattern.IsMatch(text)) return (true, text, text);
-            if (pty.HasExited)
-            {
-                await SettleAfterExitAsync(cancellationToken);
-                text = ScreenText();
-                return (true, text, text);
-            }
+            var matched = await WaitForAsync(pattern, BufferText, timeout, cancellationToken);
+            var text = BufferText();
+            return (matched, text, text);
+        }
+        finally
+        {
+            MarkWaitFinished();
+        }
+    }
+
+    private async Task<bool> WaitForAsync(Regex pattern, Func<string> text, int timeoutMs, CancellationToken cancellationToken)
+    {
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < timeoutMs)
+        {
+            if (pattern.IsMatch(text())) return true;
+            // The child is gone, so nothing more can arrive: let the tail flush, then report whether
+            // the pattern is actually there. (WaitCommand decides what an exit means for a bare Wait.)
+            if (pty.HasExited) { await SettleAfterExitAsync(cancellationToken); return pattern.IsMatch(text()); }
             await Task.Delay(25, cancellationToken);
         }
-        return (pattern.IsMatch(text), text, text);
+        return pattern.IsMatch(text());
     }
+
+    private void MarkWaitFinished()
+    {
+        lock (gate) _waitMark = screen.ScrollbackPushedCount;
+    }
+
+    public bool HasExited => pty.HasExited;
 
     /// <summary>
     /// A bare <c>Wait</c> defaults to the shell-prompt pattern — fine for an interactive session, but a
     /// non-interactive <c>Exec</c> shell <em>exits</em> instead of re-prompting, so that prompt never
-    /// comes. Rather than block to the timeout and fail the recording, once the child has exited we treat
-    /// the wait as satisfied (the command is genuinely done): briefly let the drain flush the command's
-    /// tail so the next <c>Screenshot</c>/frame sees the full output, then return. Inert for interactive
+    /// comes. Rather than block to the timeout, once the child has exited we stop waiting: briefly let the
+    /// drain flush the command's tail so the next <c>Screenshot</c>/frame sees the full output, then return.
+    /// A bare <c>Wait</c> counts that as satisfied (the command is genuinely done); a <c>Wait /pattern/</c>
+    /// is satisfied only if the pattern is on screen. Inert for interactive
     /// tapes, where the shell stays alive and prompt-matching works as before. Same on Windows and Unix.
     /// </summary>
     private async Task SettleAfterExitAsync(CancellationToken cancellationToken)
@@ -142,17 +175,48 @@ public sealed class TerminalPage(IPtyProcess pty, VtScreen screen, Lock gate, Se
         return content;
     }
 
-    private string ScreenText()
+    private static string RowText(TerminalCell[] row)
     {
-        var content = Snapshot();
+        var line = new StringBuilder();
+        foreach (var cell in row)
+            if (cell.Character.Length > 0) line.Append(cell.Character);
+        return line.ToString().TrimEnd();
+    }
+
+    private static string ScreenText(TerminalContent content)
+    {
         var sb = new StringBuilder();
         foreach (var row in content.Cells)
+            sb.Append(RowText(row)).Append('\n');
+        return sb.ToString();
+    }
+
+    private string ScreenText() => ScreenText(Snapshot());
+
+    /// <summary>The row the cursor is on, right-trimmed (no trailing newline).</summary>
+    private string CursorLineText()
+    {
+        var content = Snapshot();
+        var row = Math.Clamp(content.CursorY, 0, Math.Max(0, content.Cells.Length - 1));
+        return content.Cells.Length == 0 ? string.Empty : RowText(content.Cells[row]);
+    }
+
+    /// <summary>Rows scrolled off since the previous Wait, then the visible screen.</summary>
+    private string BufferText()
+    {
+        IReadOnlyList<string> scrolled;
+        TerminalContent content;
+        lock (gate)
         {
-            var line = new StringBuilder();
-            foreach (var cell in row)
-                if (cell.Character.Length > 0) line.Append(cell.Character);
-            sb.Append(line.ToString().TrimEnd()).Append('\n');
+            scrolled = screen.ScrollbackTextSince(_waitMark);
+            content = screen.ToTerminalContent();
         }
+
+        if (scrolled.Count == 0) return ScreenText(content);
+
+        var sb = new StringBuilder();
+        foreach (var line in scrolled) sb.Append(line).Append('\n');
+        sb.Append(ScreenText(content));
         return sb.ToString();
     }
 

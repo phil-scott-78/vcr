@@ -114,6 +114,7 @@ public sealed class VtScreen
     private SavedCursor? _saved;     // DECSC / SCOSC
     private SavedCursor? _altSaved;  // alt-screen (1048/1049) save slot
     private readonly List<Cell[]> _scrollback = new();
+    private long _scrollbackBase; // rows pushed before _scrollback[0] (trimmed from the ring or cleared)
     private const int ScrollbackMax = 1000;
 
     // Modes (DEC private + ANSI). Defaults match a freshly reset xterm.
@@ -422,7 +423,38 @@ public sealed class VtScreen
     private void PushScrollback(Cell[] row)
     {
         _scrollback.Add(row);
-        if (_scrollback.Count > ScrollbackMax) _scrollback.RemoveAt(0);
+        if (_scrollback.Count > ScrollbackMax) { _scrollback.RemoveAt(0); _scrollbackBase++; }
+    }
+
+    private void ClearScrollback()
+    {
+        _scrollbackBase += _scrollback.Count;
+        _scrollback.Clear();
+    }
+
+    /// <summary>
+    /// Total number of rows that have ever scrolled off the top of the screen. It only grows, so a
+    /// caller can remember it as a mark and later ask for <see cref="ScrollbackTextSince"/> that mark.
+    /// </summary>
+    public long ScrollbackPushedCount => _scrollbackBase + _scrollback.Count;
+
+    /// <summary>
+    /// The text of the rows that scrolled off the top after <paramref name="mark"/> (a previous
+    /// <see cref="ScrollbackPushedCount"/>), oldest first, right-trimmed. Rows already dropped from the
+    /// bounded ring, or cleared by the application, are not returned.
+    /// </summary>
+    public IReadOnlyList<string> ScrollbackTextSince(long mark)
+    {
+        var start = (int)Math.Clamp(mark - _scrollbackBase, 0, _scrollback.Count);
+        var lines = new List<string>(_scrollback.Count - start);
+        for (var i = start; i < _scrollback.Count; i++)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var cell in _scrollback[i])
+                if (cell.Width != 0 && cell.Char.Length > 0) sb.Append(cell.Char);
+            lines.Add(sb.ToString().TrimEnd());
+        }
+        return lines;
     }
 
     private Cell[] NewBlankRow()
@@ -594,7 +626,7 @@ public sealed class VtScreen
                 break;
             case 3: // whole screen + scrollback
                 for (var r = 0; r < _rows; r++) EraseLineRange(r, 0, _cols - 1);
-                _scrollback.Clear();
+                ClearScrollback();
                 break;
         }
     }
@@ -740,7 +772,7 @@ public sealed class VtScreen
                     buffer[r][c] = new Cell();
         _top = 0; _bottom = _rows - 1;
         _tabs = BuildDefaultTabs();
-        _scrollback.Clear();
+        ClearScrollback();
         _saved = null; _altSaved = null;
         _originMode = false; _insertMode = false; _newlineMode = false;
         _autoWrap = true; _cursorVisible = true;

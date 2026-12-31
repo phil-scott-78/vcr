@@ -56,6 +56,11 @@ public interface ITerminalPage
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// True once the process attached to the terminal has exited, so no further output can arrive.
+    /// </summary>
+    bool HasExited { get; }
+
+    /// <summary>
     /// Copies text to the clipboard.
     /// </summary>
     /// <param name="text">The text to copy.</param>

@@ -57,8 +57,8 @@ public class SvgRendererTests
 
     private static SessionOptions DeterministicOptions() => new()
     {
-        Width = 200,
-        Height = 100,
+        Cols = 20,   // 20 cols x 10px = 200px canvas
+        Rows = 5,    // 5 rows x 20px = 100px canvas
         FontSize = 20,
         ActualCellWidth = 10,
         ActualCellHeight = 20,
@@ -245,7 +245,7 @@ public class SvgRendererTests
         // viewport accounts for (Set Cols drifts from the shell's actual fit / measured cell size),
         // so a table's right border lands past _options.Width and gets clipped out of the
         // viewBox. The canvas must grow to contain every rendered cell. FitToContent is OFF.
-        var options = DeterministicOptions(); // Width=200 (= 20 cols at 10px), Height=100
+        var options = DeterministicOptions(); // Cols=20 at 10px = 200px wide, Rows=5 at 20px = 100px high
         // 24 columns of content (240px) - 4 columns wider than the configured viewport,
         // with a box-drawing right border in the last column (col 23 -> x = 230).
         var row = new TerminalCell[24];

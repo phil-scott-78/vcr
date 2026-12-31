@@ -30,7 +30,9 @@ public static class VideoWriter
 
         EnsureDirectoryExists(outputPath);
         var ext = Path.GetExtension(outputPath).ToLowerInvariant();
-        var renderer = new RasterRenderer(options);
+        // GIF and MP4 cannot carry real transparency, so they are filled with the theme background;
+        // PNG and WebM keep the alpha channel.
+        var renderer = new RasterRenderer(options) { ForceOpaqueBackground = ext is ".gif" or ".mp4" };
 
         // PNG = a single still of the final frame (no FFmpeg).
         if (ext == ".png")
